@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   getTimelineEditorItemEndMs,
@@ -114,8 +114,17 @@ export function useTimelineWorkbenchTransport<TTrackData, TItemData>({
   const mediaClockHasReportedRef = useRef(false);
   const nextMediaClockOrderRef = useRef(0);
 
-  useEffect(() => {
+  // Playback frames read documentRef, and commitPreviewCurrentTime advances it ahead
+  // of the host's re-render. Sync it from the prop only when the prop changes, and
+  // in the layout phase so no frame runs between a commit and the sync: a passive
+  // sync on every render let a render with the older prop rewind the ref, the next
+  // frame then committed the same time again as a second, identical document, and
+  // the document-change guard below read that as an edit and paused playback.
+  useLayoutEffect(() => {
     documentRef.current = document;
+  }, [document]);
+
+  useEffect(() => {
     durationMsRef.current = durationMs;
     onCurrentTimeChangeRef.current = onCurrentTimeChange;
     commitDocumentRef.current = commitDocument;
@@ -155,6 +164,7 @@ export function useTimelineWorkbenchTransport<TTrackData, TItemData>({
       }
 
       rememberInternalClockTime(resolvedTimeMs);
+      documentRef.current = nextDocument;
       onCurrentTimeChangeRef.current?.(resolvedTimeMs);
       commitDocumentRef.current(nextDocument);
     },
