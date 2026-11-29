@@ -15,6 +15,7 @@
 
 ### Patch Changes
 
+- Keep workbench playback running under load. A render with the previous document could rewind the transport's document reference after a playback frame committed, so the next frame committed the same time again as a second, identical document and the document-change guard paused playback a fraction of a second after Play (and keep-visible follow never scrolled).
 - Bump `@moritzbrantner/ui` to `2f8da604881d4513ac16ccceea446072d0a59a5d` for the editor pane, toolbar, and inspector primitives. Git consumers update their direct `@moritzbrantner/ui` pin to the same commit.
 - Meet WCAG 2.5.3 for default asset cards: their accessible name is the asset label (a visually hidden copy) and the visible card details are its description. Cards rendered with `renderAsset` keep `aria-label`, because custom content may contain its own controls.
 - The playground, Storybook, and browser harness generate Tailwind utilities for Timeline Editor's own sources (`examples/timeline-sources.css`); previously utilities used only by this package were silently missing there.
