@@ -15,17 +15,17 @@ jobs:
       EDITOR_CORE_SOURCE: ${{ github.workspace }}/.source/editor-core
     steps:
       - name: Check out timeline-editor
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Check out coding-tooling source dependency runtime
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: moritzbrantner/coding-tooling
           ref: c67d5b11de0576f96d484db5ac8060cc1655a007
           path: .source/coding-tooling
 
       - name: Check out editor-core source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: moritzbrantner/editor-core
           ref: 51463abfcafc9f6173f19320316b5161e86b5fbd
