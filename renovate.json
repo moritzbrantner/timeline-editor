@@ -1,29 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "github>moritzbrantner/coding-agent-conventions"
-  ],
+  "extends": ["github>moritzbrantner/coding-agent-conventions"],
   "platformAutomerge": true,
   "packageRules": [
     {
       "description": "Keep built distribution commits until the next manual dist update",
-      "matchPackageNames": [
-        "@moenarch/editor-core",
-        "@moritzbrantner/ui"
-      ],
-      "matchUpdateTypes": [
-        "digest"
-      ],
+      "matchPackageNames": ["@moenarch/editor-core", "@moritzbrantner/ui"],
+      "matchUpdateTypes": ["digest"],
       "enabled": false
     },
     {
       "description": "@timeline-editor/* are this repository's own workspace packages (packages/*) and are not published to npm; the bun manager still looks them up on npm, which fails ('Package lookup failures').",
-      "matchDatasources": [
-        "npm"
-      ],
-      "matchPackageNames": [
-        "@timeline-editor/**"
-      ],
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["@timeline-editor/**"],
       "enabled": false
     }
   ]
