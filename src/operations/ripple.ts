@@ -23,6 +23,19 @@ export function rippleMoveTimelineEditorItems<
         return track;
       }
 
+      // Items ripple when they start at or after the end of any moving item on the track.
+      let rippleStartMs = Number.POSITIVE_INFINITY;
+
+      for (const candidate of track.items) {
+        if (movingIds.has(candidate.id)) {
+          rippleStartMs = Math.min(rippleStartMs, getTimelineEditorItemEndMs(candidate));
+        }
+      }
+
+      if (rippleStartMs === Number.POSITIVE_INFINITY) {
+        return track;
+      }
+
       return {
         ...track,
         items: track.items.map((item) => {
@@ -30,13 +43,7 @@ export function rippleMoveTimelineEditorItems<
             return item;
           }
 
-          const shouldMove =
-            movingIds.has(item.id) ||
-            track.items.some(
-              (candidate) =>
-                movingIds.has(candidate.id) &&
-                item.startMs >= getTimelineEditorItemEndMs(candidate),
-            );
+          const shouldMove = movingIds.has(item.id) || item.startMs >= rippleStartMs;
 
           return shouldMove ? updateItemStart(item, Math.max(0, item.startMs + deltaMs)) : item;
         }),

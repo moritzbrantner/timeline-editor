@@ -99,6 +99,7 @@ function TimelineEditorClipComponent<TItemData>({
   const clip = (
     <div
       data-slot="timeline-editor-clip"
+      data-item-id={item.id}
       data-selected={selected ? "true" : undefined}
       data-item-group-id={item.itemGroupId}
       data-kind={item.kind}

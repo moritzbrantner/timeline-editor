@@ -248,6 +248,31 @@ export function TimelineEditorProvider<
   // Keyed on the ids, not the array: hosts often rebuild an equal selection on every render.
   const selectedIdsKey = selection.itemIds.join("\u0000");
   const selectedIds = useMemo(() => new Set(selection.itemIds), [selectedIdsKey]);
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const pinnedItemIds = useMemo(() => {
+    const draggedIds =
+      dragState?.type === "move"
+        ? dragState.movingItemIds
+        : dragState
+          ? [dragState.item.id]
+          : undefined;
+
+    if (!focusedItemId && !draggedIds) {
+      return selectedIds;
+    }
+
+    const ids = new Set(selectedIds);
+
+    if (focusedItemId) {
+      ids.add(focusedItemId);
+    }
+
+    for (const id of draggedIds ?? []) {
+      ids.add(id);
+    }
+
+    return ids;
+  }, [dragState, focusedItemId, selectedIds]);
   // Keyed on tracks, not document: the document changes on every playhead tick.
   const documentIndex = useMemo(
     () => createTimelineEditorDocumentIndex(document),
@@ -1148,7 +1173,9 @@ export function TimelineEditorProvider<
         schedulePreviewUpdate,
         scrollerRef,
         selectItem,
+        pinnedItemIds,
         selectedIds,
+        setFocusedItemId,
         selectedItems,
         selection,
         snapGuideMs,
@@ -1195,6 +1222,7 @@ export function TimelineEditorProvider<
       resolvedSnap,
       resolvedVirtualization,
       schedulePreviewUpdate,
+      pinnedItemIds,
       selectedIds,
       selectedItems,
       selection,

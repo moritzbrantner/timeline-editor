@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
-import { clampTimelineEditorTime, getTimelineEditorItemEndMs } from "../../time";
+import { clampTimelineEditorTime } from "../../time";
+import {
+  getTimelineEditorTrackTimeIndex,
+  queryTimelineEditorTrackTimeIndex,
+} from "../../track-time-index";
 import type { TimelineEditorItem, TimelineEditorViewport } from "../../types";
 import {
   timelineEditorTrackHeaderWidthPx,
@@ -63,12 +67,12 @@ export function isTimelineEditorTimeVisible(timeMs: number, range: TimelineEdito
 export function getVisibleTimelineEditorItems<TItemData>(
   items: Array<TimelineEditorItem<TItemData>>,
   range: TimelineEditorVisibleRange,
-  selectedIds: ReadonlySet<string>,
+  pinnedIds: ReadonlySet<string>,
 ) {
-  return items.filter(
-    (item) =>
-      selectedIds.has(item.id) ||
-      (item.startMs <= range.endMs && getTimelineEditorItemEndMs(item) >= range.startMs),
+  return queryTimelineEditorTrackTimeIndex(
+    getTimelineEditorTrackTimeIndex(items),
+    range,
+    pinnedIds,
   );
 }
 

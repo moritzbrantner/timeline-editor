@@ -388,6 +388,12 @@ export type TimelineEditorContextValue<
   visibleTracks: Array<TimelineEditorTrackEntry<TTrackData, TItemData>>;
   ticks: TimelineEditorTick[];
   selectedIds: ReadonlySet<string>;
+  /**
+   * Items that stay rendered outside the visible time range: selected, focused, dragged, and
+   * resized items, so pointer capture, focus, and keyboard targets survive panning away.
+   */
+  pinnedItemIds: ReadonlySet<string>;
+  setFocusedItemId: (itemId: string | null) => void;
   selectedItems: Array<TimelineEditorItem<TItemData>>;
   documentIndex: TimelineEditorDocumentIndex<TTrackData, TItemData>;
   renderDocument: TimelineEditorDocument<TTrackData, TItemData>;
