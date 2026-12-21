@@ -3,7 +3,13 @@ import {
   type EditorDocumentAdapter,
   EditorJsonParseError,
   type EditorParseIssue,
+  joinEditorParsePath as withPath,
   readEditorDocument,
+  readOptionalEditorInput,
+  requireEditorArray as requiredArray,
+  requireEditorBoolean,
+  requireEditorFiniteNumber as requiredNumber,
+  requireEditorString,
   serializeEditorDocument,
 } from "@moenarch/editor-core/serialization";
 
@@ -258,42 +264,18 @@ function readItemGroup(input: unknown, path: string): TimelineEditorItemGroup {
   };
 }
 
-function requiredArray(input: unknown, path: string) {
-  if (!Array.isArray(input)) {
-    throw new TimelineEditorParseError([{ path, message: "Expected array." }]);
-  }
-
-  return input;
-}
-
 function requiredString(input: unknown, path: string) {
-  if (typeof input !== "string" || input.length === 0) {
-    throw new TimelineEditorParseError([{ path, message: "Expected non-empty string." }]);
-  }
-
-  return input;
+  return requireEditorString(input, path, { nonEmpty: true });
 }
 
 function optionalString(input: unknown, path: string) {
-  if (input === undefined) {
-    return undefined;
-  }
-
-  return requiredString(input, path);
+  return readOptionalEditorInput(input, path, requiredString);
 }
 
 function requiredStringArray(input: unknown, path: string) {
   return requiredArray(input, path).map((value, index) =>
     requiredString(value, `${path}[${index}]`),
   );
-}
-
-function requiredNumber(input: unknown, path: string) {
-  if (typeof input !== "number" || !Number.isFinite(input)) {
-    throw new TimelineEditorParseError([{ path, message: "Expected finite number." }]);
-  }
-
-  return input;
 }
 
 function requiredNumberRecord(input: unknown, path: string) {
@@ -307,23 +289,11 @@ function requiredNumberRecord(input: unknown, path: string) {
 }
 
 function optionalNumber(input: unknown, path: string) {
-  if (input === undefined) {
-    return undefined;
-  }
-
-  return requiredNumber(input, path);
+  return readOptionalEditorInput(input, path, requiredNumber);
 }
 
 function optionalBoolean(input: unknown, path: string) {
-  if (input === undefined) {
-    return undefined;
-  }
-
-  if (typeof input !== "boolean") {
-    throw new TimelineEditorParseError([{ path, message: "Expected boolean." }]);
-  }
-
-  return input;
+  return readOptionalEditorInput(input, path, requireEditorBoolean);
 }
 
 function optionalTransformEasing(input: unknown, path: string) {
@@ -338,8 +308,4 @@ function optionalTransformEasing(input: unknown, path: string) {
   }
 
   return input;
-}
-
-function withPath(path: string, child: string) {
-  return path ? `${path}.${child}` : child;
 }
