@@ -298,6 +298,29 @@ const createTransportEndpointsDocument = (): TimelineEditorDocument => ({
   currentTimeMs: 0,
 });
 
+// 100,000 items: 200 tracks x 500 clips, where every tenth track also carries long clips that
+// overlap many short ones, so range queries cover both sparse and overlapping distributions.
+const createHugeDocument = (): TimelineEditorDocument => ({
+  durationMs: 10 * 60_000,
+  currentTimeMs: 0,
+  tracks: Array.from({ length: 200 }, (_, trackIndex) => ({
+    id: `track-${trackIndex + 1}`,
+    label: `Track ${trackIndex + 1}`,
+    items: Array.from({ length: 500 }, (_, itemIndex) => {
+      const long = trackIndex % 10 === 9 && itemIndex % 25 === 0;
+
+      return {
+        id: `track-${trackIndex + 1}-item-${itemIndex + 1}`,
+        trackId: `track-${trackIndex + 1}`,
+        label: `Item ${trackIndex + 1}-${itemIndex + 1}`,
+        startMs: itemIndex * 1_200,
+        durationMs: long ? 20_000 : 1_000,
+        color: itemIndex % 2 === 0 ? "#2563eb" : "#15803d",
+      };
+    }),
+  })),
+});
+
 const createLargeRightEdgeDocument = (): TimelineEditorDocument => ({
   ...createLargeDocument(),
   currentTimeMs: 9 * 60_000,
@@ -326,7 +349,7 @@ function App() {
   const searchParams = new URLSearchParams(window.location.search);
   const readOnly = searchParams.get("readOnly") === "true";
   const fixture = searchParams.get("fixture") ?? "basic";
-  const largeFixture = fixture === "large";
+  const largeFixture = fixture === "large" || fixture === "huge";
   const timelineMenuFixture = searchParams.get("timelineMenu") === "true";
   const importAssetsFixture = searchParams.get("importAssets") === "true";
   const importMode = searchParams.get("importMode");
@@ -719,6 +742,10 @@ function App() {
 function createFixtureDocument(fixture: string): TimelineEditorDocument {
   if (fixture === "large") {
     return createLargeDocument();
+  }
+
+  if (fixture === "huge") {
+    return createHugeDocument();
   }
 
   if (fixture === "large-right-edge") {

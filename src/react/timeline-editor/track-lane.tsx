@@ -42,6 +42,21 @@ export function TimelineEditorTrackLane<
         editor.beginTimelineScrub(event);
         editor.commitSelection({ itemIds: [] });
       }}
+      onFocus={(event) => {
+        const itemId =
+          event.target instanceof Element
+            ? event.target
+                .closest<HTMLElement>("[data-slot='timeline-editor-clip']")
+                ?.getAttribute("data-item-id")
+            : undefined;
+
+        if (itemId) {
+          editor.setFocusedItemId(itemId);
+        }
+      }}
+      onBlur={() => {
+        editor.setFocusedItemId(null);
+      }}
     >
       <Grid />
       {editor.selection.range &&
@@ -51,7 +66,7 @@ export function TimelineEditorTrackLane<
       {getVisibleTimelineEditorItems(
         entry.track.items,
         editor.visibleRange,
-        editor.selectedIds,
+        editor.pinnedItemIds,
       ).map((item) => (
         <Clip key={item.id} item={item} locked={entry.locked} track={entry.track as never} />
       ))}

@@ -53,12 +53,16 @@ export function groupTimelineEditorItems<
   return normalizeTimelineEditorDocument(
     {
       ...document,
-      tracks: document.tracks.map((track) => ({
-        ...track,
-        items: track.items.map((item) =>
-          groupableIds.has(item.id) ? { ...item, itemGroupId } : item,
-        ),
-      })),
+      tracks: document.tracks.map((track) =>
+        track.items.some((item) => groupableIds.has(item.id))
+          ? {
+              ...track,
+              items: track.items.map((item) =>
+                groupableIds.has(item.id) ? { ...item, itemGroupId } : item,
+              ),
+            }
+          : track,
+      ),
       itemGroups: [
         ...(document.itemGroups ?? []).filter((candidate) => !replacedGroupIds.has(candidate.id)),
         nextItemGroup,

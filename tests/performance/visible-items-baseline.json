@@ -1,0 +1,25 @@
+{
+  "materialRegressionRatio": 1.25,
+  "scenarios": {
+    "small": {
+      "items": 100,
+      "visitedNodesPerQuery": 15.28
+    },
+    "uniform-100k": {
+      "items": 100000,
+      "visitedNodesPerQuery": 26.55
+    },
+    "single-dense-100k": {
+      "items": 100000,
+      "visitedNodesPerQuery": 298.43
+    },
+    "skewed-100k": {
+      "items": 102500,
+      "visitedNodesPerQuery": 156.72
+    },
+    "long-overlap-100k": {
+      "items": 100000,
+      "visitedNodesPerQuery": 364.53
+    }
+  }
+}

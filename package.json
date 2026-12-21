@@ -170,6 +170,7 @@
     "test:a11y": "playwright test src/react/workbench/workbench-a11y.playwright.spec.ts",
     "test:lighthouse": "node ./tests/performance/run-unlighthouse.mjs",
     "bench:scrub": "node ./tests/performance/scrub-benchmark.mjs",
+    "bench:visible-items": "VISIBLE_ITEMS_BENCH_TIMING=1 vitest run --config vitest.config.ts src/track-time-index.performance.test.ts",
     "test:playwright": "playwright test",
     "test:pages": "playwright test --config playwright.pages.config.ts",
     "test:regression": "playwright test src/react/workbench/workbench-basic-regressions.playwright.spec.ts",

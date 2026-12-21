@@ -84,34 +84,78 @@ export function normalizeTimelineEditorTrack<TTrackData, TItemData>(
 ): TimelineEditorTrack<TTrackData, TItemData> {
   const durationMs = options.durationMs ?? Number.POSITIVE_INFINITY;
   const minItemDurationMs = options.minItemDurationMs ?? defaultTimelineEditorMinItemDurationMs;
+  let changed = false;
+  const items = track.items.map((item) => {
+    const maxStartMs = Math.max(0, durationMs - minItemDurationMs);
+    const startMs = clampTimelineEditorTime(item.startMs, 0, maxStartMs);
+    const durationLimitMs = Number.isFinite(durationMs)
+      ? Math.max(minItemDurationMs, durationMs - startMs)
+      : Number.POSITIVE_INFINITY;
+    const durationMsForItem = clampTimelineEditorTime(
+      item.durationMs,
+      minItemDurationMs,
+      durationLimitMs,
+    );
+
+    if (
+      item.trackId === track.id &&
+      item.startMs === startMs &&
+      item.durationMs === durationMsForItem &&
+      (!item.transform || isTimelineEditorTransformNormalized(item.transform, durationMsForItem))
+    ) {
+      return item;
+    }
+
+    changed = true;
+
+    return {
+      ...item,
+      trackId: track.id,
+      startMs,
+      durationMs: durationMsForItem,
+      ...(item.transform
+        ? { transform: normalizeTimelineEditorTransform(item.transform, durationMsForItem) }
+        : {}),
+    };
+  });
+
+  for (let index = 1; !changed && index < items.length; index += 1) {
+    changed = compareTimelineEditorItemOrder(items[index - 1]!, items[index]!) > 0;
+  }
+
+  // Unchanged tracks keep their identity so per-track caches (such as temporal indexes) survive.
+  if (!changed) {
+    return track;
+  }
 
   return {
     ...track,
-    items: track.items
-      .map((item) => {
-        const maxStartMs = Math.max(0, durationMs - minItemDurationMs);
-        const startMs = clampTimelineEditorTime(item.startMs, 0, maxStartMs);
-        const durationLimitMs = Number.isFinite(durationMs)
-          ? Math.max(minItemDurationMs, durationMs - startMs)
-          : Number.POSITIVE_INFINITY;
-        const durationMsForItem = clampTimelineEditorTime(
-          item.durationMs,
-          minItemDurationMs,
-          durationLimitMs,
-        );
-
-        return {
-          ...item,
-          trackId: track.id,
-          startMs,
-          durationMs: durationMsForItem,
-          ...(item.transform
-            ? { transform: normalizeTimelineEditorTransform(item.transform, durationMsForItem) }
-            : {}),
-        };
-      })
-      .sort((left, right) => left.startMs - right.startMs || left.id.localeCompare(right.id)),
+    items: items.sort(compareTimelineEditorItemOrder),
   };
+}
+
+function compareTimelineEditorItemOrder(
+  left: { id: string; startMs: number },
+  right: { id: string; startMs: number },
+) {
+  return left.startMs - right.startMs || left.id.localeCompare(right.id);
+}
+
+function isTimelineEditorTransformNormalized(
+  transform: { points: ReadonlyArray<{ offsetMs: number }> },
+  durationMs: number,
+) {
+  let previousOffsetMs = 0;
+
+  for (const point of transform.points) {
+    if (point.offsetMs < previousOffsetMs || point.offsetMs > durationMs) {
+      return false;
+    }
+
+    previousOffsetMs = point.offsetMs;
+  }
+
+  return true;
 }
 
 export function normalizeTimelineEditorTrackGroups<TTrackData, TItemData, TGroupData>(
