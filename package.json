@@ -99,8 +99,8 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@moenarch/editor-core": "git+https://github.com/moritzbrantner/editor-core.git#cdeadf3d994da72ed644f6bc8a48d31712aa9677",
-    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#ba5b5b81e997fa7e43250c27291a62ff0fd31211"
+    "@moenarch/editor-core": "git+https://github.com/moritzbrantner/editor-core.git#982ece206f538ee8cc708c2964828fa3300f8ad4",
+    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#2b0305d16dc2dc7bb992389fd62028042a6969f2"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -141,7 +141,7 @@
     "@moritzbrantner/ui"
   ],
   "overrides": {
-    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#ba5b5b81e997fa7e43250c27291a62ff0fd31211"
+    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#2b0305d16dc2dc7bb992389fd62028042a6969f2"
   },
   "scripts": {
     "build": "tsup src/index.ts src/core.ts src/react.tsx src/commands.ts src/history.ts src/serialization.ts src/extensions.ts src/media-types.ts src/media-import.ts src/text.ts src/audio.ts src/video.ts src/image.ts src/data.ts --format esm --dts --clean --out-dir dist",
