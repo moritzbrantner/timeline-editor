@@ -5,8 +5,8 @@
     "": {
       "name": "@moritzbrantner/timeline-editor",
       "dependencies": {
-        "@moenarch/editor-core": "git+https://github.com/moritzbrantner/editor-core.git#cdeadf3d994da72ed644f6bc8a48d31712aa9677",
-        "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#ba5b5b81e997fa7e43250c27291a62ff0fd31211",
+        "@moenarch/editor-core": "github:moritzbrantner/editor-core#5bfcb28a8532a4eb4084e9397b4faad9f9db9277",
+        "@moritzbrantner/ui": "github:moritzbrantner/ui#5647bf64a4b113ab78090ba92ef6f0b0b7b0d5ec",
       },
       "devDependencies": {
         "@axe-core/playwright": "4.14.1",
@@ -171,12 +171,8 @@
       },
     },
   },
-  "trustedDependencies": [
-    "@moritzbrantner/ui",
-    "@moenarch/editor-core",
-  ],
   "overrides": {
-    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#ba5b5b81e997fa7e43250c27291a62ff0fd31211",
+    "@moritzbrantner/timeline-editor": "link:.",
   },
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.5.0", "", {}, "sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q=="],
@@ -379,9 +375,7 @@
 
     "@mdx-js/react": ["@mdx-js/react@3.1.1", "", { "dependencies": { "@types/mdx": "^2.0.0" }, "peerDependencies": { "@types/react": ">=16", "react": ">=16" } }, "sha512-f++rKLQgUVYDAtECQ6fn/is15GkEH9+nZPM3MS0RcxVqoTfawHvDlSCH7JbMhAM6uJ32v3eXLvLmLvjGu7PTQw=="],
 
-    "@moenarch/editor-core": ["@moenarch/editor-core@github:moritzbrantner/editor-core#cdeadf3", { "peerDependencies": { "react": "^19.0.0" }, "optionalPeers": ["react"], "hasInstallScript": true }, "moritzbrantner-editor-core-cdeadf3", "sha512-6fXuc1NB1Yf6LRK5uUkhcy3awIKPWkete/i/KcouGi0mTLbW/W5AX8kKITCSSQ+H4VnVWCtMdxkk8mB7Fapr4w=="],
-
-    "@moritzbrantner/editor-core": ["@moritzbrantner/editor-core@0.3.0", "", {}, "sha512-uabJzVtforIlcQiP3aCH7WYqblDi1sxSmoPdvMFiyQAffIb37McAMf4HefETAvtohwF+N1/KSa/YxTmXFYUdMQ=="],
+    "@moenarch/editor-core": ["@moenarch/editor-core@github:moritzbrantner/editor-core#5bfcb28", { "peerDependencies": { "react": "^19.0.0" }, "optionalPeers": ["react"] }, "moritzbrantner-editor-core-5bfcb28", "sha512-nhdiyFT0NxpY7KhqwU7BEqNyb0uTj2WMOXCPMP0mHvLQP05TiJbDX9Xc9Z3ELanyDvJXw1MJVRhQoX7zM/6rDA=="],
 
     "@moritzbrantner/input-bindings": ["@moritzbrantner/input-bindings@github:moritzbrantner/input-bindings#68f5a33", {}, "moritzbrantner-input-bindings-68f5a33", "sha512-OZ73ASR9XcLuUyRPz/3N381OEHVHLgP9sh/0FhZvYKoBbANaYtcQONFpPC6HxV6kCiCqka009oxxzF5367RXpA=="],
 
@@ -393,9 +387,9 @@
 
     "@moritzbrantner/settings-browser": ["@moritzbrantner/settings-browser@github:moritzbrantner/settings#27904ae", { "peerDependencies": { "@moritzbrantner/ui": ">=1.1.0", "react": ">=19.0.0" }, "optionalPeers": ["@moritzbrantner/ui", "react"] }, "moritzbrantner-settings-27904ae", "sha512-GpB0p/1R61MuRjjOAHfBPeT1UWS475BcDsBnhTemdLwVj8yCVrr7rgah5afSkrLQSo5ki4xERoX9V++w3fo2Lg=="],
 
-    "@moritzbrantner/timeline-editor": ["@moritzbrantner/timeline-editor@1.0.1", "", { "dependencies": { "@moritzbrantner/editor-core": "^0.3.0", "@moritzbrantner/ui": "^0.10.0" }, "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" } }, "sha512-2ebvxgQYO/rGMXZ4SnjrtDtLzDF0OqHVeDqsOgsJSHE4fD3Gnewxc+TTcPQrc9E3iL61MgYJt4XLi6YC2rAPCQ=="],
+    "@moritzbrantner/timeline-editor": ["@moritzbrantner/timeline-editor@link:.", { "hasInstallScript": true }],
 
-    "@moritzbrantner/ui": ["@moritzbrantner/ui@github:moritzbrantner/ui#ba5b5b8", { "dependencies": { "@base-ui/react": "^1.3.0", "@dnd-kit/react": "^0.5.0", "@tanstack/react-table": "^8.21.3", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "cmdk": "^1.1.1", "date-fns": "^4.1.0", "embla-carousel-react": "^8.6.0", "input-otp": "^1.4.2", "lucide-react": "^1.7.0", "motion": "^13.1.1", "radix-ui": "^1.4.3", "react-day-picker": "^9.14.0", "react-resizable-panels": "^4.9.0", "sonner": "^2.0.7", "tailwind-merge": "^3.4.0", "tailwindcss": "^4.1.14", "tw-animate-css": "^1.4.0", "vaul": "^1.1.2" }, "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" }, "hasInstallScript": true }, "moritzbrantner-ui-ba5b5b8", "sha512-08k2oAgTnxKHwI2vwjqe5p6uNX724K+0r4UsHXa8r0CNNayDbyTWOvwE/rvMxoKgm0XCptckfW99KU0n3m1How=="],
+    "@moritzbrantner/ui": ["@moritzbrantner/ui@github:moritzbrantner/ui#5647bf6", { "dependencies": { "@base-ui/react": "^1.3.0", "@dnd-kit/react": "^0.5.0", "@tanstack/react-table": "^8.21.3", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "cmdk": "^1.1.1", "date-fns": "^4.1.0", "embla-carousel-react": "^8.6.0", "input-otp": "^1.4.2", "lucide-react": "^1.7.0", "motion": "^13.1.1", "radix-ui": "^1.4.3", "react-day-picker": "^9.14.0", "react-resizable-panels": "^4.9.0", "sonner": "^2.0.7", "tailwind-merge": "^3.4.0", "tailwindcss": "^4.1.14", "tw-animate-css": "^1.4.0", "vaul": "^1.1.2" }, "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" } }, "moritzbrantner-ui-5647bf6", "sha512-1ddzzlgMMo5Q1djWkMgde8JFEk8TrxBiejfs3dh9G5gtV0DHQsOSrky8TgUwsA2dwC+tWsvDQFmrdWXY+5mRGg=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
 

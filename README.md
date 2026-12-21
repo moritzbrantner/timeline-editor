@@ -32,30 +32,26 @@ rendering the demo.
 
 ## Install
 
-The package is not published to npm. Install it as a commit-pinned git
-dependency together with its `@moritzbrantner/ui` and `@moenarch/editor-core` git
-dependencies, pinned to the same commits that this package's `package.json`
-pins. List and trust all three directly so their `prepare` scripts can build
-`dist`: some Bun versions (seen with 1.4.2 and 1.4.3) skip a trusted transitive
-git dependency's `prepare`. The `verify:git-install` consumer follows this
-source-install contract.
+Install the source commit from `main` and trust Timeline Editor to build its
+own `dist`. Its UI and editor-core dependencies already contain built files.
+Consumers that import UI styles directly should also declare the same
+`@moritzbrantner/ui` pin as Timeline Editor.
 
 ```json
 {
   "dependencies": {
-    "@moritzbrantner/timeline-editor": "git+https://github.com/moritzbrantner/timeline-editor.git#<commit-sha>",
-    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#<ui-sha-pinned-by-timeline-editor>",
-    "@moenarch/editor-core": "git+https://github.com/moritzbrantner/editor-core.git#<editor-core-sha-pinned-by-timeline-editor>"
+    "@moritzbrantner/timeline-editor": "git+https://github.com/moritzbrantner/timeline-editor.git#<commit-sha>"
   },
-  "trustedDependencies": [
-    "@moritzbrantner/timeline-editor",
-    "@moritzbrantner/ui",
-    "@moenarch/editor-core"
-  ]
+  "trustedDependencies": ["@moritzbrantner/timeline-editor"]
 }
 ```
 
-Pin a commit from `main`; bump the SHA to upgrade.
+For upgrades, use the SHA from `gh api repos/moritzbrantner/ui/branches/dist/ui --jq .commit.sha`
+or `gh api repos/moritzbrantner/editor-core/branches/dist/editor-core --jq .commit.sha`.
+Update the matching GitHub pin and regenerate `bun.lock`. The workspace links
+split packages' Timeline Editor peers to this checkout so they exercise the
+current implementation. Run `bun run verify:git-install` after pushing to check
+the transitive builds in a fresh consumer.
 
 The React components expect `react` and `react-dom` as peer dependencies and use
 `@moritzbrantner/ui` (1.x, a commit-pinned git dependency) for workbench chrome.

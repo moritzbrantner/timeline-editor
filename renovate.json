@@ -1,5 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>moritzbrantner/coding-agent-conventions"],
-  "platformAutomerge": true
+  "platformAutomerge": true,
+  "packageRules": [
+    {
+      "description": "Keep built distribution commits until the next manual dist update",
+      "matchPackageNames": ["@moenarch/editor-core", "@moritzbrantner/ui"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": false
+    }
+  ]
 }
