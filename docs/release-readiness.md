@@ -50,6 +50,12 @@ commit-pinned git dependency
 in `trustedDependencies`); its `prepare` script builds `dist` during the install.
 `bun run verify:git-install` checks that path.
 
+The tarball check resolves the minimum and current React peer pairs in temporary
+consumers. With npm 12, review the Git pins in `package.json` first. If you trust
+those dependencies, run `npm_config_allow_git=all bun run test:dependency-resolution`.
+This opts in to transitive Git resolution for that invocation only. The check
+uses `--package-lock-only --ignore-scripts`. npm 10 needs no opt-in.
+
 The split packages were never published to npm and have no separate git
 distribution yet: a git URL resolves only the root package. Their manifests stay
 packable (`bun run test:package` checks that), so a per-package git or tarball
