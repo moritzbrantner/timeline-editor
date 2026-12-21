@@ -4,23 +4,8 @@ Generic timeline document utilities and React components for editing time-aligne
 
 ## Install
 
-The package is not published to npm. Install it as a commit-pinned git
-dependency together with its `@moritzbrantner/ui` git dependency, pinned to the
-same ui commit that this package's `package.json` pins, and trust both so their
-`prepare` scripts can build `dist`. Listing ui directly matters: some bun
-versions (seen with 1.4.2) skip a trusted transitive git dependency's `prepare`.
-
-```json
-{
-  "dependencies": {
-    "@moritzbrantner/timeline-editor": "git+https://github.com/moritzbrantner/timeline-editor.git#<commit-sha>",
-    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#<ui-sha-pinned-by-timeline-editor>"
-  },
-  "trustedDependencies": ["@moritzbrantner/timeline-editor", "@moritzbrantner/ui"]
-}
-```
-
-Pin a commit from `main`; bump the SHA to upgrade.
+Follow the [commit-pinned install instructions](../README.md#install).
+Only Timeline Editor needs permission to run its build script.
 
 The React components expect `react` and `react-dom` as peer dependencies and use
 `@moritzbrantner/ui` (1.x, a commit-pinned git dependency) for workbench chrome.

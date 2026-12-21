@@ -4,8 +4,8 @@
 // path: a scratch consumer depends on the published GitHub source at HEAD with the package in
 // `trustedDependencies` (bun runs a dependency's lifecycle scripts only for trusted packages),
 // installs it, re-installs it with --frozen-lockfile, and every main/types/exports target of
-// the installed package must exist. A consumer also lists and trusts this package's own
-// commit-pinned git dependencies (its `trustedDependencies`), whose builds are checked too.
+// the installed package must exist.
+// Verify the shared distributions through the installed package without hoisting them by hand.
 
 import { execFileSync } from "node:child_process";
 import {
@@ -26,7 +26,7 @@ const gitInstallOmits = new Set<string>([]);
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(readFileSync(path.join(packageRoot, "package.json"), "utf8"));
 const packageName: string = manifest.name;
-const gitDependencies: string[] = manifest.trustedDependencies ?? [];
+const gitDependencies = Object.keys(manifest.dependencies);
 const consumerDir = mkdtempSync(path.join(tmpdir(), "git-install-consumer-"));
 
 function run(args: string[]) {
@@ -54,12 +54,8 @@ try {
       private: true,
       dependencies: {
         [packageName]: `git+https://github.com/moritzbrantner/timeline-editor.git#${head}`,
-        // As documented, a consumer also lists this package's git dependencies directly.
-        ...Object.fromEntries(
-          gitDependencies.map((dependency) => [dependency, manifest.dependencies[dependency]]),
-        ),
       },
-      trustedDependencies: [packageName, ...gitDependencies],
+      trustedDependencies: [packageName],
     }),
   );
   run(["install"]);
@@ -79,10 +75,15 @@ try {
 
   for (const dependency of gitDependencies) {
     // Resolve the dependency the way the installed package does (hoisted or isolated linker).
-    const nestedDir = path.join(realpathSync(installedDir), "..", "..", dependency);
-    const resolvedDir = existsSync(path.join(nestedDir, "package.json"))
-      ? nestedDir
-      : path.join(consumerDir, "node_modules", dependency);
+    const nestedDir = path.join(realpathSync(installedDir), "node_modules", dependency);
+    const resolvedDir = [
+      nestedDir,
+      path.join(realpathSync(installedDir), "..", "..", dependency),
+      path.join(consumerDir, "node_modules", dependency),
+    ].find((candidate) => existsSync(path.join(candidate, "package.json")));
+    if (!resolvedDir) {
+      throw new Error(`Missing transitive dependency: ${dependency}`);
+    }
     const dependencyManifest = JSON.parse(
       readFileSync(path.join(resolvedDir, "package.json"), "utf8"),
     );

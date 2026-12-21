@@ -40,8 +40,13 @@ function packPackage(directory, destination) {
     directory,
   );
   // npm 10 runs `prepare` despite --ignore-scripts; its output precedes the JSON report.
-  const metadata = JSON.parse(result.stdout.slice(result.stdout.lastIndexOf("\n[") + 1));
-  const filename = metadata[0]?.filename;
+  // npm 12 keys the report by package name. Earlier versions return an array.
+  const start = Math.max(result.stdout.lastIndexOf("\n["), result.stdout.lastIndexOf("\n{")) + 1;
+  const report = JSON.parse(result.stdout.slice(start));
+  const metadata = Array.isArray(report)
+    ? report.find((entry) => entry.name === manifest.name)
+    : report[manifest.name];
+  const filename = metadata?.filename;
 
   assert(filename, `${manifest.name} did not produce a package tarball`);
   return {
