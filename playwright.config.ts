@@ -35,8 +35,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command:
-      `bunx vite --config src/react/workbench/playwright/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `bunx vite --config src/react/workbench/playwright/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
   },

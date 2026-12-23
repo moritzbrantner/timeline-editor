@@ -23,8 +23,7 @@ export default defineConfig({
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command:
-      `bunx vite --config examples/dev/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `bunx vite --config examples/dev/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
   },
