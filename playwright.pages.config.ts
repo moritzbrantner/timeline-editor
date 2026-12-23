@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const isCi = Boolean(process.env.CI);
 
+const port = Number(process.env.E2E_PORT ?? 4174);
+const baseURL = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: "./tests/pages",
   testMatch: "*.playwright.spec.ts",
@@ -10,7 +13,7 @@ export default defineConfig({
   workers: isCi ? 1 : undefined,
   reporter: isCi ? [["github"], ["html"]] : [["list"], ["html"]],
   use: {
-    baseURL: "http://127.0.0.1:4174",
+    baseURL,
     screenshot: "only-on-failure",
     trace: "on-first-retry",
     video: "retain-on-failure",
@@ -21,8 +24,8 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "bunx vite --config examples/dev/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort",
-    url: "http://127.0.0.1:4174",
-    reuseExistingServer: !isCi,
+      `bunx vite --config examples/dev/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
+    url: baseURL,
+    reuseExistingServer: false,
   },
 });
