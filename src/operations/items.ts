@@ -18,7 +18,7 @@ import {
 import { rollTimelineEditorBoundary } from "./editing";
 import { enforceOverlapPolicy } from "./overlap-policy";
 import { canPlaceTimelineEditorItemOnTrack, findTimelineEditorItem } from "./find";
-import { insertTimelineEditorGap } from "./gaps";
+import { closeTimelineEditorGap, insertTimelineEditorGap } from "./gaps";
 import { createTimelineEditorCopyId } from "./ids";
 import { normalizeTimelineEditorTrack, normalizeTimelineEditorTracks } from "./normalize";
 import { rippleDeleteTimelineEditorItems } from "./ripple";
@@ -610,7 +610,17 @@ export function trimTimelineEditorItem<
   const nextFound = findTimelineEditorItem(nextTracks, itemId);
   const deltaMs = nextFound ? getTimelineEditorItemEndMs(nextFound.item) - beforeEndMs : 0;
 
-  return deltaMs === 0
-    ? nextTracks
-    : insertTimelineEditorGap(nextTracks, found.track.id, beforeEndMs, deltaMs, options);
+  if (deltaMs === 0) {
+    return nextTracks;
+  }
+
+  return deltaMs > 0
+    ? insertTimelineEditorGap(nextTracks, found.track.id, beforeEndMs, deltaMs, options)
+    : closeTimelineEditorGap(
+        nextTracks,
+        found.track.id,
+        beforeEndMs + deltaMs,
+        beforeEndMs,
+        options,
+      );
 }

@@ -44,8 +44,9 @@ type TimelineWorkbenchActionsOptions<
 > = Pick<
   TimelineWorkbenchProps<TTrackData, TItemData, TAssetData>,
   "createItemId" | "createMarkerId" | "onAssetInsert" | "onCurrentTimeChange"
-> &
-  Pick<
+> & {
+  announce: (message: string) => void;
+} & Pick<
     TimelineWorkbenchCommandDispatcher<TTrackData, TItemData>,
     "runCommand" | "runTransientCommand"
   > &
@@ -92,6 +93,7 @@ export function createTimelineWorkbenchActions<
   selectedItem,
   selectedItems,
   selectedTrack,
+  announce,
   createItemId,
   createMarkerId,
   onAssetInsert,
@@ -232,12 +234,21 @@ export function createTimelineWorkbenchActions<
     runCommand({ type: "duplicate-selection" }, selectionForItemIds(itemIds));
   };
 
+  /** Splits at the playhead; false when the playhead is not inside any of the clips. */
   const splitItems = (itemIds = resolvedSelection.itemIds) => {
-    if (readOnly || itemIds.length === 0) {
-      return;
+    const canSplit = itemIds.some((itemId) => {
+      const item = itemLookup.get(itemId)?.item;
+      return (
+        item && item.startMs < currentTimeMs && currentTimeMs < getTimelineEditorItemEndMs(item)
+      );
+    });
+
+    if (readOnly || !canSplit) {
+      return false;
     }
 
     runCommand({ type: "split-items", itemIds, timeMs: currentTimeMs });
+    return true;
   };
 
   const addMarker = (timeMs = currentTimeMs) => {
@@ -543,7 +554,12 @@ export function createTimelineWorkbenchActions<
       { createItemId },
     );
 
-    runCommand({ type: "insert-item", item });
+    const time = formatTimelineEditorTimeMs(placement.timeMs);
+    announce(
+      runCommand({ type: "insert-item", item })
+        ? `${asset.label} added to ${targetTrack.label} at ${time}`
+        : `No room for ${asset.label} on ${targetTrack.label} at ${time}`,
+    );
   };
   const insertAsset = (asset: TimelineWorkbenchAsset<TAssetData>) => {
     insertAssetAt(asset, { timeMs: currentTimeMs });
@@ -703,8 +719,9 @@ export function getTimelineWorkbenchToolbarActions<
       }
     },
     onSplit: () => {
-      actions.splitItems();
-      announce("Selection split");
+      announce(
+        actions.splitItems() ? "Selection split" : "Move the playhead over the clip to split it",
+      );
     },
     onStepFrame: (direction: -1 | 1) => {
       actions.stepCurrentTimeByFrame(direction);

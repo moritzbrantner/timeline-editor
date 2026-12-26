@@ -313,6 +313,8 @@ type TimelineWorkbenchAssetsPanelProps<TAssetData> = {
   tracks: Array<TimelineEditorTrack<Record<string, unknown>, unknown>>;
   selectedTrack?: TimelineEditorTrack<Record<string, unknown>, unknown>;
   readOnly: boolean;
+  /** What the last action did; on a phone this panel covers the timeline that shows it. */
+  message?: string;
   acceptedImportTypes?: string[];
   allowUrlImport?: boolean;
   importState?: TimelineWorkbenchImportState;
@@ -333,6 +335,7 @@ export function TimelineWorkbenchAssetsPanel<TAssetData>({
   tracks,
   selectedTrack,
   readOnly,
+  message,
   acceptedImportTypes,
   allowUrlImport = false,
   importState = { status: "idle" },
@@ -364,6 +367,10 @@ export function TimelineWorkbenchAssetsPanel<TAssetData>({
       ].sort(),
     }),
     [assets],
+  );
+  // Without media types beyond the kinds, a second select would only repeat the first.
+  const showMediaTypeFilter = filterOptions.mediaTypes.some(
+    (mediaType) => !filterOptions.kinds.includes(mediaType),
   );
   const filteredAssets = assets.filter((asset) => {
     const mediaType = getTimelineMediaTypeForAsset(asset);
@@ -487,6 +494,11 @@ export function TimelineWorkbenchAssetsPanel<TAssetData>({
             ) : null}
           </div>
         </div>
+        {assets.length > 0 && !readOnly ? (
+          <p className="text-xs text-muted-foreground">
+            {message || "Click to add at the playhead, or drag onto a track."}
+          </p>
+        ) : null}
         {onImportAssets ? (
           <div className="grid gap-2">
             <input
@@ -634,50 +646,55 @@ export function TimelineWorkbenchAssetsPanel<TAssetData>({
         ) : null}
         {assets.length > 0 ? (
           <div className="grid gap-2">
-            <Input
-              value={query}
-              aria-label="Search assets"
-              placeholder="Search assets"
-              onChange={(event) => setQuery(event.currentTarget.value)}
-            />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Input
+                className="h-8 min-w-24 flex-1 text-xs pointer-coarse:h-10"
+                value={query}
+                aria-label="Search assets"
+                placeholder="Search assets"
+                onChange={(event) => setQuery(event.currentTarget.value)}
+              />
               <select
                 data-slot="timeline-workbench-asset-kind-filter"
                 aria-label="Filter assets by kind"
-                className="h-8 rounded border bg-background px-2 text-xs"
+                className="h-8 min-w-0 rounded border bg-background px-2 text-xs pointer-coarse:h-10"
                 value={kindFilter}
                 onChange={(event) => setKindFilter(event.currentTarget.value)}
               >
-                <option value="">All kinds</option>
+                <option value="">All kinds ({assets.length})</option>
                 {filterOptions.kinds.map((kind) => (
                   <option key={kind} value={kind}>
-                    {kind}
+                    {kind} ({assets.filter((asset) => asset.kind === kind).length})
                   </option>
                 ))}
               </select>
-              <select
-                data-slot="timeline-workbench-asset-media-filter"
-                aria-label="Filter assets by media type"
-                className="h-8 rounded border bg-background px-2 text-xs"
-                value={mediaTypeFilter}
-                onChange={(event) => setMediaTypeFilter(event.currentTarget.value)}
-              >
-                <option value="">All media</option>
-                {filterOptions.mediaTypes.map((mediaType) => (
-                  <option key={mediaType} value={mediaType}>
-                    {mediaType}
-                  </option>
-                ))}
-              </select>
+              {showMediaTypeFilter ? (
+                <select
+                  data-slot="timeline-workbench-asset-media-filter"
+                  aria-label="Filter assets by media type"
+                  className="h-8 min-w-0 rounded border bg-background px-2 text-xs pointer-coarse:h-10"
+                  value={mediaTypeFilter}
+                  onChange={(event) => setMediaTypeFilter(event.currentTarget.value)}
+                >
+                  <option value="">All media</option>
+                  {filterOptions.mediaTypes.map((mediaType) => (
+                    <option key={mediaType} value={mediaType}>
+                      {mediaType}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
             </div>
-            <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-              Compatible with selected track
-              <input
-                type="checkbox"
-                checked={compatibleOnly}
-                onChange={(event) => setCompatibleOnly(event.currentTarget.checked)}
-              />
-            </label>
+            {selectedTrack || compatibleOnly ? (
+              <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground pointer-coarse:min-h-10">
+                Compatible with selected track
+                <input
+                  type="checkbox"
+                  checked={compatibleOnly}
+                  onChange={(event) => setCompatibleOnly(event.currentTarget.checked)}
+                />
+              </label>
+            ) : null}
             {filteredAssets.length === 0 ? (
               <div className="grid gap-2 rounded border border-border bg-background p-3 text-sm">
                 <div className="text-muted-foreground">
@@ -791,7 +808,7 @@ export function TimelineWorkbenchAssetsPanel<TAssetData>({
                         <TimelineWorkbenchAssetMetadata metadata={assetBrowserItem?.metadata} />
                       </>
                     )}
-                    <span className="text-[10px] text-muted-foreground">{compatibility.label}</span>
+                    <span className="text-xs text-muted-foreground">{compatibility.label}</span>
                   </div>
                 </div>
               );
@@ -841,14 +858,14 @@ function getTimelineWorkbenchAssetCompatibility<TAssetData>(
   );
 
   if (selectedTrackCompatible) {
-    return { compatible: true, label: "Fits selected track" };
+    return { compatible: true, label: `Fits the selected track, ${selectedTrack?.label}` };
   }
 
   if (compatibleTrack) {
-    return { compatible: true, label: "Compatible with another track" };
+    return { compatible: true, label: `Goes on ${compatibleTrack.label}` };
   }
 
-  return { compatible: false, label: "No compatible track" };
+  return { compatible: false, label: `No track takes ${asset.kind ?? "this"} clips` };
 }
 
 function isTimelineWorkbenchAssetInteractiveTarget(

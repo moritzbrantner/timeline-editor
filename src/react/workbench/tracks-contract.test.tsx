@@ -116,7 +116,7 @@ describe("timeline workbench tracks snapshot contract", () => {
         onSelectedItemChange={onSelectedItemChange}
       />,
     );
-    expect(screen.getByText("0 overlaps")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /overlap/ })).toBeNull();
 
     const [track] = document.tracks;
     rerender(
@@ -130,7 +130,7 @@ describe("timeline workbench tracks snapshot contract", () => {
       />,
     );
 
-    expect(screen.getByText("1 overlaps")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 overlap" })).toBeTruthy();
     // The inspector resolves the selected item through the rebuilt lookup.
     expect(screen.getAllByDisplayValue("Overlap").length).toBeGreaterThan(0);
   });
@@ -143,11 +143,11 @@ describe("timeline workbench tracks snapshot contract", () => {
     document.tracks[0]!.items.push(overlappingItem);
     rerender(<TimelineWorkbench document={{ ...document }} />);
 
-    expect(screen.getByText("0 overlaps")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /overlap/ })).toBeNull();
 
     // Replacing `tracks` (the supported contract) brings the overlap in.
     rerender(<TimelineWorkbench document={{ ...document, tracks: [...document.tracks] }} />);
 
-    expect(screen.getByText("1 overlaps")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 overlap" })).toBeTruthy();
   });
 });

@@ -33,6 +33,7 @@ import {
   type TimelineEditorTrack,
 } from "../../types";
 import {
+  canPlaceTimelineEditorItemOnTrack,
   normalizeTimelineEditorDocument,
   setTimelineEditorCurrentTime,
   splitTimelineEditorItems,
@@ -51,12 +52,14 @@ import {
 } from "./constants";
 import { getTimelineEditorNudgeMs } from "./hotkeys";
 import {
+  canMoveTimelineEditorItemsByTrackDelta,
   getTimelineEditorDragCommitTracks,
   getTimelineEditorEventTrackId,
   getTimelineEditorMoveDragTracks,
   getTimelineEditorNativeEventTrackId,
   getTimelineEditorResizeDragTracks,
   getTimelineEditorTimeAtClientX,
+  getTimelineEditorTrackIdAtClientY,
   getTimelineEditorWheelDeltaPx,
   normalizeTimelineEditorDragRange,
   type TimelineEditorSnapResolver,
@@ -117,10 +120,20 @@ export type TimelineEditorClipContextValue<TItemData = Record<string, unknown>> 
     locked: boolean;
     track: TimelineEditorTrack<Record<string, unknown>, TItemData>;
   }) => ReturnType<TimelineEditorItemContextMenuItems>;
+  selectItemByKeyboard: (item: TimelineEditorItem<TItemData>, additive: boolean) => void;
   selectItemForContextMenu: (item: TimelineEditorItem<TItemData>) => void;
 };
 
 const TimelineEditorClipContext = createContext<unknown>(null);
+
+/** Internal: the track under a dragged clip that cannot take it, and why. */
+type TimelineEditorRefusedDrop = { trackId: string; leftPx: number; message: string };
+
+const TimelineEditorRefusedDropContext = createContext<TimelineEditorRefusedDrop | null>(null);
+
+export function useTimelineEditorRefusedDrop() {
+  return useContext(TimelineEditorRefusedDropContext);
+}
 
 export function useOptionalTimelineEditorClipContext<TItemData = Record<string, unknown>>() {
   return useContext(TimelineEditorClipContext) as TimelineEditorClipContextValue<TItemData> | null;
@@ -245,6 +258,14 @@ export function TimelineEditorProvider<
   const scrubStateRef = useRef<typeof scrubState>(null);
   const mouseRangeDragStateRef = useRef<typeof rangeDragState>(null);
   const mouseScrubbingRef = useRef(false);
+  const panRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
+  const [refusedDrop, setRefusedDrop] = useState<TimelineEditorRefusedDrop | null>(null);
   // Keyed on the ids, not the array: hosts often rebuild an equal selection on every render.
   const selectedIdsKey = selection.itemIds.join("\u0000");
   const selectedIds = useMemo(() => new Set(selection.itemIds), [selectedIdsKey]);
@@ -489,7 +510,92 @@ export function TimelineEditorProvider<
     };
   };
 
+  /** Why the track under the pointer cannot take the dragged clips, or null when it can. */
+  const getRefusedDrop = (
+    drag: Extract<typeof dragState, { type: "move" }>,
+    clientX: number,
+    clientY: number,
+  ): TimelineEditorRefusedDrop | null => {
+    const trackId = getTimelineEditorTrackIdAtClientY(visibleTracks, scrollerRef.current, clientY);
+    const targetIndex = document.tracks.findIndex((track) => track.id === trackId);
+    const sourceIndex = document.tracks.findIndex((track) => track.id === drag.sourceTrackId);
+    const track = document.tracks[targetIndex];
+    const scroller = scrollerRef.current;
+
+    if (
+      !track ||
+      !scroller ||
+      sourceIndex === -1 ||
+      targetIndex === sourceIndex ||
+      canMoveTimelineEditorItemsByTrackDelta(
+        document.tracks,
+        drag.movingItemIds,
+        targetIndex - sourceIndex,
+        visibleTracks,
+      )
+    ) {
+      return null;
+    }
+
+    const kinds = [...new Set(drag.originalItems.map((item) => item.kind ?? "other"))].join(", ");
+    const refusesKind = drag.originalItems.some(
+      (item) => !canPlaceTimelineEditorItemOnTrack(item, track),
+    );
+
+    return {
+      trackId: track.id,
+      leftPx: Math.max(
+        scroller.scrollLeft + 4,
+        clientX -
+          scroller.getBoundingClientRect().left +
+          scroller.scrollLeft -
+          timelineEditorTrackHeaderWidthPx +
+          12,
+      ),
+      message: refusesKind
+        ? `${track.label} does not take ${kinds} clips`
+        : `The selected clips do not all fit here`,
+    };
+  };
+
+  const beginPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+
+    // A finger already scrolls the timeline natively.
+    if (event.pointerType === "touch") {
+      return;
+    }
+
+    const scroller = event.currentTarget;
+    event.preventDefault();
+    captureTimelineEditorPointer(scroller, event.pointerId);
+    scroller.dataset["panning"] = "true";
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: scroller.scrollLeft,
+      scrollTop: scroller.scrollTop,
+    };
+  };
+
+  const endPan = () => {
+    panRef.current = null;
+    delete scrollerRef.current?.dataset["panning"];
+  };
+
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current;
+
+    if (pan) {
+      if (event.pointerId === pan.pointerId) {
+        event.currentTarget.scrollLeft = pan.scrollLeft - (event.clientX - pan.startX);
+        event.currentTarget.scrollTop = pan.scrollTop - (event.clientY - pan.startY);
+      }
+
+      return;
+    }
+
     const activeRangeDragState = rangeDragStateRef.current ?? rangeDragState;
     const activeScrubState = scrubStateRef.current ?? scrubState;
 
@@ -543,10 +649,12 @@ export function TimelineEditorProvider<
         editPolicy,
         slotSnapMs,
       );
+      const nextRefusedDrop = getRefusedDrop(dragState, event.clientX, event.clientY);
 
+      setRefusedDrop(nextRefusedDrop);
       schedulePreviewUpdate(
         tracks === document.tracks ? null : tracks,
-        snapResult.snapped ? snapResult.timeMs : null,
+        snapResult.snapped && !nextRefusedDrop ? snapResult.timeMs : null,
       );
       return;
     }
@@ -563,6 +671,7 @@ export function TimelineEditorProvider<
       durationMs,
       editPolicy,
       slotSnapMs,
+      dragState.trimMode,
     );
 
     schedulePreviewUpdate(
@@ -572,6 +681,9 @@ export function TimelineEditorProvider<
   };
 
   const commitDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    endPan();
+    setRefusedDrop(null);
+
     if (markerDragState && !readOnly) {
       const deltaMs = getTimelineEditorTimeFromDelta(
         getTimelineEditorPointerClientX(event) - markerDragState.startX,
@@ -632,6 +744,8 @@ export function TimelineEditorProvider<
   };
 
   const cancelDrag = () => {
+    endPan();
+    setRefusedDrop(null);
     cancelScheduledPreview();
     setDragState(null);
     setMarkerDragState(null);
@@ -750,9 +864,20 @@ export function TimelineEditorProvider<
       event.defaultPrevented ||
       !isTimelineEditorPrimaryPointerButton(event) ||
       target?.closest("[data-slot='timeline-editor-ruler']") ||
-      target?.closest("[data-slot='timeline-editor-clip']") ||
       target?.closest("[data-slot='timeline-editor-track-header']")
     ) {
+      return;
+    }
+
+    if (tool === "pan") {
+      if (!target?.closest("button, input, select, a")) {
+        beginPan(event);
+      }
+
+      return;
+    }
+
+    if (target?.closest("[data-slot='timeline-editor-clip']")) {
       return;
     }
 
@@ -784,7 +909,7 @@ export function TimelineEditorProvider<
   const handleMouseDownCapture = (event: React.MouseEvent<HTMLDivElement>) => {
     const trackId = getTimelineEditorEventTrackId(event);
 
-    if (event.defaultPrevented || event.button !== 0 || !trackId) {
+    if (event.defaultPrevented || event.button !== 0 || !trackId || tool === "pan") {
       return;
     }
 
@@ -873,7 +998,9 @@ export function TimelineEditorProvider<
 
         const horizontalDeltaPx = deltaX + deltaY;
 
-        if (horizontalDeltaPx === 0) {
+        // With the whole duration in view there is nothing to scroll sideways, so the wheel
+        // keeps its usual meaning: tracks first, then the page.
+        if (horizontalDeltaPx === 0 || scroller.scrollWidth <= scroller.clientWidth) {
           return;
         }
 
@@ -944,6 +1071,7 @@ export function TimelineEditorProvider<
         event.defaultPrevented ||
         event.button !== 0 ||
         !trackId ||
+        tool === "pan" ||
         (event.target instanceof Element &&
           (event.target.closest("[data-slot='timeline-editor-clip']") ||
             event.target.closest("[data-slot='timeline-editor-track-header']")))
@@ -1015,6 +1143,7 @@ export function TimelineEditorProvider<
     getTimeAtClientX,
     nudgeMs,
     selection,
+    tool,
     visibleTracks,
   ]);
 
@@ -1072,6 +1201,13 @@ export function TimelineEditorProvider<
       return;
     }
 
+    if (tool === "trim" || tool === "ripple-trim") {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const nearStart = event.clientX < bounds.left + bounds.width / 2;
+      beginClipResize(tool === "trim" && nearStart ? "start" : "end", item, locked, event);
+      return;
+    }
+
     captureTimelineEditorPointer(event.currentTarget, event.pointerId);
     selectItem(item, track, event);
     const activeSelection = getTimelineEditorGroupedItemIdsFromIndex(
@@ -1103,9 +1239,10 @@ export function TimelineEditorProvider<
     edge: "start" | "end",
     item: TimelineEditorItem<TItemData>,
     locked: boolean,
-    event: React.PointerEvent<HTMLSpanElement>,
+    event: React.PointerEvent<HTMLElement>,
   ) => {
-    if (locked || event.button !== 0) {
+    // The blade also cuts close to an edge: leave the event to the clip.
+    if (locked || event.button !== 0 || tool === "blade") {
       return;
     }
 
@@ -1119,6 +1256,7 @@ export function TimelineEditorProvider<
       startX: getTimelineEditorPointerClientX(event),
       originalStartMs: item.startMs,
       originalEndMs: getTimelineEditorItemEndMs(item),
+      trimMode: tool === "ripple-trim" ? "ripple" : "normal",
       snapResolver: createTimelineEditorSnapResolver(
         document,
         resolvedSnap,
@@ -1242,6 +1380,7 @@ export function TimelineEditorProvider<
     beginClipResize,
     commitSelection,
     document,
+    documentIndex,
     getItemContextMenuItems,
     selectedIds,
     selectedItems,
@@ -1253,6 +1392,7 @@ export function TimelineEditorProvider<
       beginClipResize,
       commitSelection,
       document,
+      documentIndex,
       getItemContextMenuItems,
       selectedIds,
       selectedItems,
@@ -1266,6 +1406,22 @@ export function TimelineEditorProvider<
           latestClipStateRef.current.beginClipMove(item, track as never, locked, event),
         beginClipResize: (edge, item, locked, event) =>
           latestClipStateRef.current.beginClipResize(edge, item, locked, event),
+        selectItemByKeyboard: (item, additive) => {
+          const latest = latestClipStateRef.current;
+          const itemIds = getTimelineEditorGroupedItemIdsFromIndex(latest.documentIndex, [item.id]);
+
+          if (!additive) {
+            latest.commitSelection({ itemIds, anchorItemId: item.id });
+            return;
+          }
+
+          const toggled = new Set(itemIds);
+          const kept = latest.selection.itemIds.filter((itemId) => !toggled.has(itemId));
+          latest.commitSelection({
+            itemIds: latest.selectedIds.has(item.id) ? kept : [...kept, ...itemIds],
+            anchorItemId: item.id,
+          });
+        },
         selectItemForContextMenu: (item) => {
           const latest = latestClipStateRef.current;
 
@@ -1299,7 +1455,11 @@ export function TimelineEditorProvider<
         },
       }) satisfies Pick<
         TimelineEditorClipContextValue<TItemData>,
-        "beginClipMove" | "beginClipResize" | "getItemContextMenuItems" | "selectItemForContextMenu"
+        | "beginClipMove"
+        | "beginClipResize"
+        | "getItemContextMenuItems"
+        | "selectItemByKeyboard"
+        | "selectItemForContextMenu"
       >,
     [],
   );
@@ -1332,7 +1492,9 @@ export function TimelineEditorProvider<
   return (
     <TimelineEditorContext.Provider value={value}>
       <TimelineEditorClipContext.Provider value={clipValue}>
-        {children}
+        <TimelineEditorRefusedDropContext.Provider value={refusedDrop}>
+          {children}
+        </TimelineEditorRefusedDropContext.Provider>
       </TimelineEditorClipContext.Provider>
     </TimelineEditorContext.Provider>
   );

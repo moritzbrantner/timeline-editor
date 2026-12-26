@@ -2,6 +2,7 @@
 
 import { cn } from "@moritzbrantner/ui";
 
+import { clampTimelineEditorTime } from "../../time";
 import { TimelineEditorContextMenuTarget } from "./context-menu";
 import { timelineEditorRulerHeightPx, timelineEditorTrackHeaderWidthPx } from "./constants";
 import { TimelineEditorPlayhead, TimelineEditorSnapGuide } from "./overlays";
@@ -19,7 +20,7 @@ export function TimelineEditorRuler({
   const rulerLane = (
     <div
       data-slot="timeline-editor-ruler-lane"
-      className="relative shrink-0"
+      className="relative shrink-0 cursor-col-resize touch-none"
       style={{ width: editor.timelineWidthPx }}
       onPointerDown={(event) => {
         if (event.defaultPrevented || !isTimelineEditorPrimaryPointerButton(event)) {
@@ -73,8 +74,30 @@ export function TimelineEditorRuler({
               event.stopPropagation();
               editor.beginMarkerDrag(marker, event);
             }}
-          />
+          >
+            {marker.label ? (
+              <span className="absolute bottom-0 left-0 max-w-24 truncate bg-card px-1 text-[10px] leading-4 text-foreground">
+                {marker.label}
+              </span>
+            ) : null}
+          </div>
         ))}
+      <div
+        aria-hidden="true"
+        data-slot="timeline-editor-ruler-playhead"
+        className="pointer-events-none absolute inset-y-0 z-10 w-px bg-primary"
+        style={{
+          left: `${(clampTimelineEditorTime(editor.document.currentTimeMs ?? 0, 0, editor.durationMs) / editor.durationMs) * 100}%`,
+        }}
+      >
+        <svg
+          viewBox="0 0 12 12"
+          className="absolute top-0 -left-1.5 size-3 fill-primary"
+          focusable="false"
+        >
+          <path d="M0 0h12v5L6 12 0 5Z" />
+        </svg>
+      </div>
     </div>
   );
 

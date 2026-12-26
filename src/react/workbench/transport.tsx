@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Button, cn } from "@moritzbrantner/ui";
 
 import { formatTimelineEditorTimeMs } from "../../core";
@@ -12,6 +14,8 @@ type TimelineWorkbenchTransportProps = {
   frameStepMs: number;
   timeMode: TimelineEditorTimeMode;
   loopRange?: TimelineEditorTimeRange;
+  /** Controls at the end of the strip. */
+  children?: ReactNode;
   readOnly: boolean;
   transportState: TimelineWorkbenchTransportState;
   onJumpEnd: () => void;
@@ -30,6 +34,7 @@ export function TimelineWorkbenchTransport({
   frameStepMs,
   timeMode,
   loopRange,
+  children,
   readOnly,
   transportState,
   onJumpEnd,
@@ -52,21 +57,26 @@ export function TimelineWorkbenchTransport({
   return (
     <div
       data-slot="timeline-workbench-transport"
-      className="flex min-h-10 min-w-0 items-center gap-2 border-b border-border/60 bg-muted/30 px-3 py-1.5"
+      className="flex min-h-10 min-w-0 items-center gap-2 border-b [[data-narrow=true]_&]:flex-wrap [[data-narrow=true]_&]:gap-y-0 [[data-narrow=true]_&]:px-1 border-border/60 bg-muted/30 px-3 py-1.5"
     >
       <div className="flex shrink-0 items-center gap-1">
         <TransportButton label="Jump to start" disabled={disabled} onClick={onJumpStart}>
-          |&lt;
+          <TransportIcon path="M3 3h2v10H3zM13 3v10L6 8z" />
         </TransportButton>
         <TransportButton
           label={`Step back one ${stepLabel}`}
           disabled={disabled || frameStepMs <= 0}
           onClick={onPreviousFrame}
         >
-          &lt;
+          <TransportIcon path="M11 3v10L4 8z" />
         </TransportButton>
-        <TransportButton label="Shuttle backward" disabled={disabled} onClick={onShuttleBackward}>
-          J
+        <TransportButton
+          label="Shuttle backward"
+          hint="Play backward; press again to go faster"
+          disabled={disabled}
+          onClick={onShuttleBackward}
+        >
+          <TransportIcon path="M8 3v10L1.5 8zM14.5 3v10L8 8z" />
         </TransportButton>
         <TransportButton
           label={isPlaying ? "Pause" : "Play"}
@@ -76,18 +86,23 @@ export function TimelineWorkbenchTransport({
         >
           {isPlaying ? "Pause" : "Play"}
         </TransportButton>
-        <TransportButton label="Shuttle forward" disabled={disabled} onClick={onShuttleForward}>
-          L
+        <TransportButton
+          label="Shuttle forward"
+          hint="Play forward; press again to go faster"
+          disabled={disabled}
+          onClick={onShuttleForward}
+        >
+          <TransportIcon path="M8 3v10l6.5-5zM1.5 3v10L8 8z" />
         </TransportButton>
         <TransportButton
           label={`Step ahead one ${stepLabel}`}
           disabled={disabled || frameStepMs <= 0}
           onClick={onNextFrame}
         >
-          &gt;
+          <TransportIcon path="M5 3v10l7-5z" />
         </TransportButton>
         <TransportButton label="Jump to end" disabled={disabled} onClick={onJumpEnd}>
-          &gt;|
+          <TransportIcon path="M11 3h2v10h-2zM3 3v10l7-5z" />
         </TransportButton>
         <TransportButton
           label="Loop"
@@ -113,6 +128,7 @@ export function TimelineWorkbenchTransport({
       >
         {rateLabel}
       </div>
+      {children}
     </div>
   );
 }
@@ -121,13 +137,15 @@ function TransportButton({
   children,
   disabled,
   emphasized = false,
+  hint,
   label,
   pressed,
   onClick,
 }: {
-  children: string;
+  children: ReactNode;
   disabled?: boolean;
   emphasized?: boolean;
+  hint?: string;
   label: string;
   pressed?: boolean;
   onClick: () => void;
@@ -138,12 +156,21 @@ function TransportButton({
       size="sm"
       variant={emphasized || pressed ? "default" : "ghost"}
       aria-label={label}
+      title={hint ?? label}
       aria-pressed={pressed}
       disabled={disabled}
-      className="h-7 min-w-7 px-2 text-xs"
+      className="h-7 min-w-7 px-2 text-xs pointer-coarse:h-10 pointer-coarse:min-w-10"
       onClick={onClick}
     >
       {children}
     </Button>
+  );
+}
+
+function TransportIcon({ path }: { path: string }) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" className="size-3.5 fill-current">
+      <path d={path} />
+    </svg>
   );
 }

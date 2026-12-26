@@ -3,10 +3,64 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Timeline Editor Dev Example</title>
+    <title>Timeline Editor Examples</title>
+    <meta
+      name="description"
+      content="Try a video-editor style timeline in the browser: drag, trim, split and snap clips on tracks. Example site of the timeline-editor package for React."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://moritzbrantner.github.io/timeline-editor/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://moritzbrantner.github.io/timeline-editor/" />
+    <meta property="og:title" content="Timeline Editor Examples" />
+    <meta
+      property="og:description"
+      content="Try a video-editor style timeline in the browser: drag, trim, split and snap clips on tracks."
+    />
+    <meta
+      property="og:image"
+      content="https://moritzbrantner.github.io/timeline-editor/preview.png"
+    />
+    <meta property="og:image:alt" content="The media example open in the timeline editor" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      /* Shown until the editor renders. */
+      #boot {
+        display: grid;
+        min-height: 100vh;
+        place-content: center;
+        padding: 1.5rem;
+        background: #eef2f6;
+        color: #172033;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status">Loading the timeline editor…</div>
+    </div>
+    <noscript>This editor needs JavaScript. Turn it on and reload the page.</noscript>
+    <script>
+      // Files that fail to load report an error on their element, which only a capturing listener
+      // sees. React replaces #boot, so nothing happens once the editor is up.
+      window.addEventListener(
+        "error",
+        function () {
+          var boot = document.getElementById("boot");
+          if (boot) {
+            boot.textContent =
+              "The timeline editor could not load. Check your connection and reload the page.";
+          }
+        },
+        true,
+      );
+    </script>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

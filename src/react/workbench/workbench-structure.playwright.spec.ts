@@ -268,9 +268,9 @@ test("adds moves and removes tracks inside a group from track menus", async ({ p
 test("filters assets and shows selected-track compatibility", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByText("Compatible with another track").first()).toBeVisible();
+  await expect(page.getByText("Goes on Planning").first()).toBeVisible();
   await clickClip(page, "Brief");
-  await expect(page.getByText("Fits selected track").first()).toBeVisible();
+  await expect(page.getByText("Fits the selected track, Planning").first()).toBeVisible();
 
   await page.getByPlaceholder("Search assets").fill("Prototype");
   await expect(page.getByRole("button", { name: /Prototype/ })).toBeVisible();

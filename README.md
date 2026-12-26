@@ -16,7 +16,8 @@ shared. The [component story gallery](https://moritzbrantner.github.io/timeline-
 provides isolated views of the editor and workbench.
 
 **Settings** uses the commit-pinned `@moritzbrantner/settings-browser` WASM session
-for read-only, snap interval and scale. **Input bindings** embeds the commit-pinned
+for read-only, snap interval and starting zoom. **Guide** explains the gestures and
+opens **Change page shortcuts**, which embeds the commit-pinned
 `@moritzbrantner/input-bindings-react` workbench, with the Web runtime dispatching
 rebindable `F8` (next example), `F9` (read-only) and `F10` (reset document) shell
 commands. Both foundations persist their own format to browser-local storage;

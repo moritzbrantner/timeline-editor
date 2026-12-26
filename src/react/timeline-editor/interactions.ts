@@ -4,7 +4,7 @@ import {
   canPlaceTimelineEditorItemOnTrack,
   findTimelineEditorItem,
   moveTimelineEditorItems,
-  resizeTimelineEditorItem,
+  trimTimelineEditorItem,
 } from "../../core";
 import { clampTimelineEditorTime, getTimelineEditorItemEndMs } from "../../time";
 import type {
@@ -81,6 +81,7 @@ export function getTimelineEditorDragCommitTracks<
     durationMs,
     editPolicy,
     snapMs,
+    dragState.trimMode,
   );
 }
 
@@ -255,14 +256,13 @@ export function getTimelineEditorResizeDragTracks<TTrackData, TItemData>(
   durationMs: number,
   editPolicy: Partial<TimelineEditorEditPolicy> | undefined,
   snapMs?: number,
+  trimMode: "normal" | "ripple" = "normal",
 ) {
-  return resizeTimelineEditorItem(
-    tracks,
-    edge === "start"
-      ? { itemId: item.id, edge, startMs: timeMs }
-      : { itemId: item.id, edge, durationMs: timeMs - item.startMs },
-    { durationMs, editPolicy, snapMs },
-  );
+  return trimTimelineEditorItem(tracks, item.id, edge, timeMs, trimMode, {
+    durationMs,
+    editPolicy,
+    snapMs,
+  });
 }
 
 export function getTimelineEditorWheelDeltaPx(

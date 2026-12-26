@@ -193,7 +193,7 @@ export function TimelineWorkbenchShellLayout(props: {
   ) : null;
   const canvasPanel = (
     <WorkbenchCanvas
-      className="grid h-full min-h-0 p-0"
+      className="relative grid h-full min-h-0 p-0"
       style={{ ...isolatedStackingStyle, gridTemplateRows: "auto minmax(0, 1fr)" }}
     >
       {props.canvasPanel}
@@ -250,7 +250,7 @@ export function TimelineWorkbenchShellLayout(props: {
         <EditorPaneMain className="overflow-hidden">
           <ResizablePanelGroup orientation="vertical" className="h-full min-h-0">
             <ResizablePanel
-              defaultSize={previewMainPanel ? 28 : 100}
+              defaultSize={previewMainPanel ? 30 : 100}
               minSize={previewMainPanel ? 18 : 42}
             >
               {previewMainPanel ? renderMainArea(previewMainPanel) : renderMainArea(canvasPanel)}
@@ -258,7 +258,7 @@ export function TimelineWorkbenchShellLayout(props: {
             {previewMainPanel ? (
               <>
                 <ResizableHandle withHandle />
-                <ResizablePanel defaultSize={72} minSize={42}>
+                <ResizablePanel defaultSize={70} minSize={42}>
                   {canvasPanel}
                 </ResizablePanel>
               </>

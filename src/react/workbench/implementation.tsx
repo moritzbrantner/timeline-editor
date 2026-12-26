@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useControllableEditorState } from "@moenarch/editor-core/react";
 
 import {
@@ -43,6 +43,7 @@ import { TimelineWorkbenchToolbar, defaultTimelineWorkbenchHotkeys } from "./too
 import { TimelineWorkbenchTrackGroupHeader } from "./track-group-header";
 import { TimelineWorkbenchPreview } from "./preview";
 import { TimelineWorkbenchTransport } from "./transport";
+import { TimelineWorkbenchZoom } from "./zoom";
 import { handleTimelineWorkbenchKeyDown } from "./use-workbench-hotkeys";
 import { useTimelineWorkbenchImports } from "./use-workbench-imports";
 import { useTimelineWorkbenchTransport } from "./use-workbench-transport";
@@ -202,6 +203,16 @@ export function TimelineWorkbench<
     });
   const [draggedAssetId, setDraggedAssetId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+
+  // A message describes the last action; it should not outlive the visitor's next few.
+  useEffect(() => {
+    if (!announcement) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => setAnnouncement(""), 6_000);
+    return () => window.clearTimeout(timeout);
+  }, [announcement]);
   const { importState, resolvedAssets, importAssets, cancelImport, retryImport, clearImportState } =
     useTimelineWorkbenchImports({
       assets,
@@ -341,6 +352,7 @@ export function TimelineWorkbench<
     selectedItem,
     selectedItems,
     selectedTrack,
+    announce: setAnnouncement,
     createItemId,
     createMarkerId,
     onAssetInsert,
@@ -421,6 +433,11 @@ export function TimelineWorkbench<
     setCustomHotkeys({});
     onHotkeysChange?.({});
   };
+  const toolbarActions = getTimelineWorkbenchToolbarActions(actions, commandDispatcher, {
+    range: resolvedSelection.range,
+    timeMode: resolvedTimeMode,
+    announce: setAnnouncement,
+  });
   const handleWorkbenchKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     handleTimelineWorkbenchKeyDown(event, resolvedHotkeys, readOnly, {
       toggleTransport,
@@ -434,7 +451,7 @@ export function TimelineWorkbench<
       copyItems: () => copyItems(),
       cutItems: () => actions.cutItems(),
       pasteItems: actions.pasteItems,
-      splitItems: () => actions.splitItems(),
+      splitItems: toolbarActions.onSplit,
       duplicateItems: () => actions.duplicateItems(),
       groupItems: () => actions.groupItems(),
       ungroupItems: () => actions.ungroupItems(),
@@ -461,9 +478,6 @@ export function TimelineWorkbench<
       removeTrackGroup={actions.removeTrackGroup}
     />
   );
-  const announce = (message: string) => {
-    setAnnouncement(message);
-  };
   const shouldShowAssetsPanel = shouldShowTimelineWorkbenchAssetsPanel({
     showAssetsPanel,
     assetCount: resolvedAssets.length,
@@ -474,15 +488,12 @@ export function TimelineWorkbench<
       announcement={announcement}
       clipboard={resolvedClipboard}
       currentTimeMs={currentTimeMs}
-      document={document}
       durationMs={durationMs}
       frameStepMs={frameStepMs}
       hasSelectedItemGroup={hasSelectedItemGroup}
       history={resolvedHistory}
       inspectorContext={inspectorContext}
       overlaps={overlaps}
-      pixelsPerSecond={pixelsPerSecond}
-      minPixelsPerSecond={minPixelsPerSecond}
       readOnly={readOnly}
       resolvedHotkeys={resolvedHotkeys}
       resolvedSnap={resolvedSnap}
@@ -490,13 +501,8 @@ export function TimelineWorkbench<
       resolvedTool={resolvedTool}
       renderToolbarActions={renderToolbarActions}
       resolvedSelection={resolvedSelection}
-      resolvedViewport={resolvedViewport}
-      {...getTimelineWorkbenchToolbarActions(actions, commandDispatcher, {
-        range: resolvedSelection.range,
-        timeMode: resolvedTimeMode,
-        announce,
-      })}
-      onViewportChange={commitViewport}
+      {...toolbarActions}
+      onSelectItems={(itemIds) => commitSelection({ itemIds, anchorItemId: itemIds[0] })}
       onToolChange={commitTool}
       onSnapChange={commitSnap}
       onHotkeyChange={commitHotkey}
@@ -510,6 +516,7 @@ export function TimelineWorkbench<
       tracks={document.tracks as Array<TimelineEditorTrack<Record<string, unknown>, unknown>>}
       selectedTrack={selectedTrack as TimelineEditorTrack<Record<string, unknown>, unknown>}
       readOnly={readOnly}
+      message={announcement}
       acceptedImportTypes={acceptedImportTypes}
       allowUrlImport={allowUrlImport}
       importState={importState}
@@ -572,7 +579,15 @@ export function TimelineWorkbench<
         onShuttleForward={shuttleForward}
         onToggleLoop={toggleLoop}
         onTogglePlay={toggleTransport}
-      />
+      >
+        <TimelineWorkbenchZoom
+          document={document}
+          durationMs={durationMs}
+          minPixelsPerSecond={minPixelsPerSecond}
+          viewport={resolvedViewport}
+          onViewportChange={commitViewport}
+        />
+      </TimelineWorkbenchTransport>
       <TimelineWorkbenchCanvas
         assets={resolvedAssets}
         draggedAssetId={draggedAssetId}
@@ -612,6 +627,15 @@ export function TimelineWorkbench<
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>
+      {announcement ? (
+        // Narrow toolbars have no room for the message, so it floats above the track buttons.
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-2 bottom-16 z-40 hidden rounded bg-foreground px-3 py-2 text-xs text-background [[data-narrow=true]_&]:block"
+        >
+          {announcement}
+        </span>
+      ) : null}
     </>
   );
 
