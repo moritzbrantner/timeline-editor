@@ -8,7 +8,7 @@
     "repositories": [
       {
         "git": "https://github.com/moritzbrantner/editor-core.git",
-        "rev": "498ec3099a19444641bd9cfd9aff63a11dada813",
+        "rev": "09a40e2c1533f6d6daf646fc6e0cf7429db20afd",
         "localPath": ".source/editor-core",
         "packages": [
           {
