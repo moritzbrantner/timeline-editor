@@ -70,6 +70,14 @@ describe("advanced timeline editing", () => {
     expect(right).toMatchObject({ startMs: 800, durationMs: 1_200 });
   });
 
+  it("moves later items along when a ripple trim shortens or extends an item", () => {
+    const ripple = (endMs: number) =>
+      trimTimelineEditorItem(createTracks(), "a", "end", endMs, "ripple", { snapMs: 1 })[0]!.items;
+
+    expect(ripple(600)[1]).toMatchObject({ startMs: 600, durationMs: 1_000 });
+    expect(ripple(1_300)[1]).toMatchObject({ startMs: 1_300, durationMs: 1_000 });
+  });
+
   it("requires truly adjacent unlocked items for a roll", () => {
     const tracks = createTracks();
     tracks[0]!.items[1]!.startMs = 1_100;

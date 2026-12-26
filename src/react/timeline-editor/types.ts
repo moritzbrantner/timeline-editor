@@ -254,6 +254,8 @@ export type TimelineEditorDragState<TItemData, TSnapResolver> =
       startX: number;
       originalStartMs: number;
       originalEndMs: number;
+      /** `ripple` moves the later clips on the track along with the trimmed end. */
+      trimMode?: "normal" | "ripple";
       snapResolver: TSnapResolver;
     };
 

@@ -17,7 +17,7 @@ export type TimelineWorkbenchCommandDispatcher<TTrackData, TItemData> = {
   runCommand: (
     command: TimelineEditorCommand<TTrackData, TItemData>,
     commandSelection?: TimelineEditorSelection,
-  ) => void;
+  ) => boolean;
   runTransientCommand: (
     command: TimelineEditorCommand<TTrackData, TItemData>,
     commandSelection?: TimelineEditorSelection,
@@ -80,12 +80,14 @@ export function createTimelineWorkbenchCommandDispatcher<TTrackData, TItemData>(
     if (!areTimelineWorkbenchSelectionsEqual(result.selection, options.selection)) {
       options.commitSelection(result.selection);
     }
+
+    return result.changed;
   };
 
   return {
-    runCommand: (command, commandSelection = options.selection) => {
-      applyCommandResult(command, commandSelection, "committed");
-    },
+    /** Returns whether the document changed. */
+    runCommand: (command, commandSelection = options.selection) =>
+      applyCommandResult(command, commandSelection, "committed"),
     runTransientCommand: (command, commandSelection = options.selection) => {
       applyCommandResult(command, commandSelection, "transient");
     },

@@ -15,53 +15,48 @@ import {
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
-  Slider,
   ToggleGroup,
   ToggleGroupItem,
   ToolbarSeparator,
-  ToolbarSpacer,
   cn,
 } from "@moritzbrantner/ui";
 
 import type {
   TimelineEditorClipboard,
-  TimelineEditorDocument,
   TimelineEditorSelection,
   TimelineEditorSnapOptions,
   TimelineEditorSnapTarget,
   TimelineEditorTimeMode,
   TimelineEditorTool,
-  TimelineEditorViewport,
   TimelineEditorOverlap,
 } from "../../core";
 import { formatTimelineEditorTimeMs } from "../../core";
 import type { TimelineEditorHistory } from "../../history";
-import { formatEditorShortcutLabel } from "@moenarch/editor-core/hotkeys";
 import { getHotkeyFromKeyboardEvent } from "../timeline-editor/hotkeys";
-import { type TimelineWorkbenchHotkeyId, timelineWorkbenchHotkeyGroups } from "./hotkeys";
+import {
+  formatTimelineWorkbenchHotkey,
+  type TimelineWorkbenchHotkeyId,
+  timelineWorkbenchHotkeyGroups,
+} from "./hotkeys";
 
-import { timelineEditorMaxPixelsPerSecond, type TimelineEditorHotkeys } from "../timeline-editor";
+import type { TimelineEditorHotkeys } from "../timeline-editor";
 import type { TimelineWorkbenchInspectorContext } from "./types";
 
 type TimelineWorkbenchToolbarProps<TTrackData extends Record<string, unknown>, TItemData> = {
   clipboard?: TimelineEditorClipboard<TItemData>;
   currentTimeMs: number;
-  document: TimelineEditorDocument<TTrackData, TItemData>;
   durationMs: number;
   frameStepMs: number;
   hasSelectedItemGroup: boolean;
   history: TimelineEditorHistory<TTrackData, TItemData>;
   inspectorContext: TimelineWorkbenchInspectorContext<TItemData, TTrackData>;
   overlaps: TimelineEditorOverlap[];
-  pixelsPerSecond: number;
-  minPixelsPerSecond: number;
   readOnly: boolean;
   resolvedHotkeys: TimelineEditorHotkeys;
   resolvedSelection: TimelineEditorSelection;
   resolvedSnap: Partial<TimelineEditorSnapOptions>;
   resolvedTimeMode: TimelineEditorTimeMode;
   resolvedTool: TimelineEditorTool;
-  resolvedViewport: TimelineEditorViewport;
   announcement?: string;
   renderToolbarActions?: (
     context: TimelineWorkbenchInspectorContext<TItemData, TTrackData>,
@@ -81,7 +76,7 @@ type TimelineWorkbenchToolbarProps<TTrackData extends Record<string, unknown>, T
   onStepFrame: (direction: -1 | 1) => void;
   onUngroup: () => void;
   onUndo: () => void;
-  onViewportChange: (viewport: TimelineEditorViewport) => void;
+  onSelectItems: (itemIds: string[]) => void;
   onToolChange: (tool: TimelineEditorTool) => void;
   onSnapChange: (snap: Partial<TimelineEditorSnapOptions>) => void;
   onHotkeyChange: (id: TimelineWorkbenchHotkeyId, hotkey: string) => void;
@@ -93,22 +88,18 @@ export { defaultTimelineWorkbenchHotkeys } from "./hotkeys";
 export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unknown>, TItemData>({
   clipboard,
   currentTimeMs,
-  document,
   durationMs,
   frameStepMs,
   hasSelectedItemGroup,
   history,
   inspectorContext,
   overlaps,
-  pixelsPerSecond,
-  minPixelsPerSecond,
   readOnly,
   resolvedHotkeys,
   resolvedSelection,
   resolvedSnap,
   resolvedTimeMode,
   resolvedTool,
-  resolvedViewport,
   announcement,
   renderToolbarActions,
   onAddMarker,
@@ -126,7 +117,7 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
   onStepFrame,
   onUngroup,
   onUndo,
-  onViewportChange,
+  onSelectItems,
   onToolChange,
   onSnapChange,
   onHotkeyChange,
@@ -173,7 +164,7 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
           showLabel
           tooltip
           shortcut={
-            resolvedHotkeys.undo ? formatEditorShortcutLabel(resolvedHotkeys.undo) : undefined
+            resolvedHotkeys.undo ? formatTimelineWorkbenchHotkey(resolvedHotkeys.undo) : undefined
           }
           disabled={readOnly || history.undoStack.length === 0}
           onClick={onUndo}
@@ -183,7 +174,7 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
           showLabel
           tooltip
           shortcut={
-            resolvedHotkeys.redo ? formatEditorShortcutLabel(resolvedHotkeys.redo) : undefined
+            resolvedHotkeys.redo ? formatTimelineWorkbenchHotkey(resolvedHotkeys.redo) : undefined
           }
           disabled={readOnly || history.redoStack.length === 0}
           onClick={onRedo}
@@ -201,22 +192,27 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
           }
         }}
       >
-        {(["select", "blade", "trim", "ripple-trim", "pan"] as const).map((tool) => (
-          <ToggleGroupItem
-            key={tool}
-            value={tool}
-            size="sm"
-            aria-label={formatTimelineWorkbenchToolLabel(tool)}
-          >
-            {formatTimelineWorkbenchToolLabel(tool)}
-          </ToggleGroupItem>
-        ))}
+        {(["select", "blade", "trim", "ripple-trim", "pan"] as const).map((tool) => {
+          const { label, hint, hotkeyId } = timelineWorkbenchTools[tool];
+          const hotkey = resolvedHotkeys[hotkeyId];
+
+          return (
+            <ToggleGroupItem
+              key={tool}
+              value={tool}
+              size="sm"
+              className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground pointer-coarse:min-h-10"
+              aria-label={label}
+              title={hotkey ? `${hint} (${formatTimelineWorkbenchHotkey(hotkey)})` : hint}
+            >
+              {label}
+            </ToggleGroupItem>
+          );
+        })}
       </ToggleGroup>
       {selectedItemCount > 0 ? (
         <EditorToolbarGroup aria-label="Selection">
-          <Badge variant="secondary">
-            {selectedItemCount} {selectedItemCount === 1 ? "item" : "items"}
-          </Badge>
+          <Badge variant="secondary">{selectedItemCount} selected</Badge>
           <EditorToolbarButton label="Copy" showLabel onClick={onCopy} />
           <EditorToolbarButton label="Cut" showLabel disabled={readOnly} onClick={onCut} />
           <EditorToolbarButton label="Split" showLabel disabled={readOnly} onClick={onSplit} />
@@ -276,36 +272,33 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
       {clipboard?.items.length ? (
         <EditorToolbarButton label="Paste" showLabel disabled={readOnly} onClick={onPaste} />
       ) : null}
-      {selectedItemCount === 0 && !hasRange && !clipboard?.items.length ? (
-        <span className="text-xs text-muted-foreground">
-          {formatTimelineWorkbenchToolLabel(resolvedTool)} tool ·{" "}
-          {(resolvedSnap.enabled ?? true) ? "Snap on" : "Snap off"}
-        </span>
+      {/* Takes the free width of the row and never adds a row. */}
+      <span
+        data-slot="timeline-workbench-toolbar-message"
+        className="w-0 min-w-0 flex-1 truncate text-xs text-muted-foreground [[data-narrow=true]_&]:hidden"
+      >
+        {announcement ||
+          (readOnly
+            ? "Read-only: clips cannot be changed"
+            : selectedItemCount === 0 && !hasRange
+              ? timelineWorkbenchTools[resolvedTool].hint
+              : null)}
+      </span>
+      {overlaps.length > 0 ? (
+        <EditorToolbarButton
+          label={`${overlaps.length} ${overlaps.length === 1 ? "overlap" : "overlaps"}`}
+          showLabel
+          className="text-destructive"
+          title="Clips on the same track that play at the same time. Click to select them, then move or trim one."
+          onClick={() =>
+            onSelectItems([
+              ...new Set(
+                overlaps.flatMap((overlap) => [overlap.firstItemId, overlap.secondItemId]),
+              ),
+            ])
+          }
+        />
       ) : null}
-      <ToolbarSpacer />
-      <EditorToolbarGroup aria-label="Document summary">
-        <Badge variant="outline">{document.tracks.length} tracks</Badge>
-        {document.groups?.length ? (
-          <Badge variant="outline">{document.groups.length} groups</Badge>
-        ) : null}
-        {document.itemGroups?.length ? (
-          <Badge variant="outline">{document.itemGroups.length} item groups</Badge>
-        ) : null}
-        <Badge
-          variant={overlaps.length > 0 ? "outline" : "secondary"}
-          className={cn(overlaps.length > 0 && "border-destructive/60 text-destructive")}
-        >
-          {overlaps.length} overlaps
-        </Badge>
-        {announcement ? (
-          <span
-            data-slot="timeline-workbench-announcement"
-            className="max-w-48 truncate text-xs text-muted-foreground"
-          >
-            {announcement}
-          </span>
-        ) : null}
-      </EditorToolbarGroup>
       <EditorToolbarGroup aria-label="Timeline options">
         <ActionMenu
           label="More timeline actions"
@@ -318,23 +311,6 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
           hotkeys={resolvedHotkeys}
           onHotkeyChange={onHotkeyChange}
           onHotkeysReset={onHotkeysReset}
-        />
-      </EditorToolbarGroup>
-      <EditorToolbarGroup aria-label="Zoom">
-        <Slider
-          className="w-24 sm:w-32"
-          aria-label="Timeline zoom"
-          title="Timeline zoom"
-          value={[resolvedViewport.pixelsPerSecond]}
-          min={minPixelsPerSecond}
-          max={timelineEditorMaxPixelsPerSecond}
-          step={4}
-          onValueChange={(value) => {
-            onViewportChange({
-              ...resolvedViewport,
-              pixelsPerSecond: value[0] ?? pixelsPerSecond,
-            });
-          }}
         />
       </EditorToolbarGroup>
       {renderToolbarActions ? (
@@ -501,7 +477,7 @@ function TimelineWorkbenchHotkeyMenu({
                             conflictLabels.length > 0 && "border-destructive",
                           )}
                           readOnly
-                          value={hotkey ? formatEditorShortcutLabel(hotkey) : ""}
+                          value={hotkey ? formatTimelineWorkbenchHotkey(hotkey) : ""}
                           onKeyDown={(event) => {
                             handleTimelineWorkbenchHotkeyInputKeyDown(
                               event,
@@ -609,13 +585,28 @@ function normalizeTimelineWorkbenchToolbarRange(range?: { startMs: number; endMs
   };
 }
 
-function formatTimelineWorkbenchToolLabel(tool: TimelineEditorTool) {
-  if (tool === "ripple-trim") {
-    return "Ripple Trim";
-  }
-
-  return tool[0]!.toUpperCase() + tool.slice(1);
-}
+const timelineWorkbenchTools: Record<
+  TimelineEditorTool,
+  { label: string; hint: string; hotkeyId: TimelineWorkbenchHotkeyId }
+> = {
+  select: {
+    label: "Select",
+    hint: "Drag a clip to move it, drag its edge to trim it",
+    hotkeyId: "toolSelect",
+  },
+  blade: { label: "Blade", hint: "Click a clip to cut it in two there", hotkeyId: "toolBlade" },
+  trim: {
+    label: "Trim",
+    hint: "Drag either half of a clip to move that end",
+    hotkeyId: "toolTrim",
+  },
+  "ripple-trim": {
+    label: "Ripple Trim",
+    hint: "Drag a clip to move its end; later clips on the track follow",
+    hotkeyId: "toolRippleTrim",
+  },
+  pan: { label: "Pan", hint: "Drag anywhere to move the view", hotkeyId: "toolPan" },
+};
 
 function formatTimelineWorkbenchFrameStep(frameStepMs: number) {
   if (frameStepMs < 1_000) {

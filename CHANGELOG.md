@@ -16,6 +16,13 @@
 
 ### Patch Changes
 
+- The `trim`, `ripple-trim`, and `pan` tools now work; before, only `select` and `blade` did anything. The blade also cuts within a clip's edge handles, and the cursor follows the tool.
+- A ripple trim (`trim-item` with `mode: "ripple"`) now also pulls later items along when it shortens an item. Before, it moved them only when the item grew.
+- Clips can be selected with Enter (Shift, Ctrl, or Cmd adds), show keyboard focus, and can be moved and trimmed by touch once they are selected. The ruler scrubs by touch.
+- Dragging a clip over a track that cannot take it marks the track and says why. Splitting with the playhead outside the clip, and adding an asset, are reported in the toolbar.
+- Zoom moved from the toolbar to the transport strip and gained buttons for smaller, larger, and Fit. The toolbar describes the active tool instead of counting tracks and groups, and the overlap count appears only when clips overlap; clicking it selects them.
+- The ruler has a playhead handle and shows marker labels, and long documents get ticks that suit the zoom. Audio waveforms are visible on clips, track-group actions stay in view while scrolling, and hotkeys are shown as `Ctrl` or `⌘` instead of `Mod`.
+- The timeline no longer traps vertical scrolling: at the last track a swipe continues to the page, and the wheel scrolls tracks when the whole duration is in view.
 - Keep workbench playback running under load. A render with the previous document could rewind the transport's document reference after a playback frame committed, so the next frame committed the same time again as a second, identical document and the document-change guard paused playback a fraction of a second after Play (and keep-visible follow never scrolled).
 - Bump `@moritzbrantner/ui` to `2f8da604881d4513ac16ccceea446072d0a59a5d` for the editor pane, toolbar, and inspector primitives. Git consumers update their direct `@moritzbrantner/ui` pin to the same commit.
 - Meet WCAG 2.5.3 for default asset cards: their accessible name is the asset label (a visually hidden copy) and the visible card details are its description. Cards rendered with `renderAsset` keep `aria-label`, because custom content may contain its own controls.

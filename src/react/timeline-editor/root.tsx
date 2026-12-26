@@ -28,13 +28,16 @@ export function TimelineEditorRoot({
     <div
       data-slot="timeline-editor"
       data-read-only={editor.readOnly ? "true" : undefined}
+      data-tool={editor.tool}
       ref={editor.scrollerRef}
       className={cn(
-        "min-w-0 max-w-full overflow-auto rounded-md border bg-card text-card-foreground",
+        "min-w-0 max-w-full overflow-auto rounded-md border bg-card text-card-foreground data-[tool=pan]:cursor-grab data-[tool=pan]:data-[panning=true]:cursor-grabbing",
         className,
       )}
       style={{
-        overscrollBehavior: "contain",
+        // Sideways swipes stay in the timeline (no history navigation); up and down continue to
+        // the page once the tracks reach their end.
+        overscrollBehaviorX: "contain",
         overflowAnchor: "none",
         ...style,
       }}

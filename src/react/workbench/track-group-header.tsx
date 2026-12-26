@@ -21,11 +21,12 @@ export function TimelineWorkbenchTrackGroupHeader({
   removeTrackGroup: (groupId: string) => void;
 }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+    // Sticky, so the label and its actions stay in view while the timeline scrolls sideways.
+    <div className="sticky left-3 flex w-fit min-w-0 items-center gap-6">
       <div className="min-w-0">
         <div className="truncate">{context.group.label}</div>
         <div className="text-[10px] font-normal text-muted-foreground">
-          {context.group.trackIds.length} tracks
+          {context.group.trackIds.length} {context.group.trackIds.length === 1 ? "track" : "tracks"}
         </div>
       </div>
       <div className="flex items-center gap-1">

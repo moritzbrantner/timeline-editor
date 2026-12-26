@@ -120,6 +120,11 @@ and End move between commands. The tool selector keeps its own arrow keys. On
 workbenches narrower than `panelNarrowBreakpoint` (768px of workbench width,
 not viewport width) the toolbar stays on one row and scrolls horizontally.
 
+`trim` drags the nearer end of a clip, `ripple-trim` drags its end and moves the
+later clips on the track along, and `pan` drags the view. Clip edges can also be
+dragged with `select`. Zoom out, zoom in and Fit (every clip in view, within
+`minPixelsPerSecond`) sit in the transport strip above the ruler.
+
 The assets and inspector panels are `EditorPane`s with pixel widths. They keep
 their size when the window resizes, and the preview and timeline take the
 remaining width. Drag a splitter, or focus it and use the arrow keys (Shift for

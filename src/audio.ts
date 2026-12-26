@@ -103,7 +103,7 @@ export function createTimelineAudioExtension(
 
       return createElement(
         "span",
-        { className: "grid min-w-0 flex-1 gap-1" },
+        { className: "grid min-w-0 flex-1 gap-0.5" },
         showLabel || showState
           ? createElement(
               "span",
@@ -114,8 +114,22 @@ export function createTimelineAudioExtension(
               showLabel
                 ? createElement(
                     "span",
-                    { className: "min-w-0 flex-1 truncate leading-tight" },
+                    {
+                      className: showMetadata
+                        ? "min-w-0 truncate leading-tight"
+                        : "min-w-0 flex-1 truncate leading-tight",
+                    },
                     item.label,
+                  )
+                : null,
+              showMetadata
+                ? createElement(
+                    "span",
+                    {
+                      "data-slot": "timeline-media-audio-metadata",
+                      className: "min-w-0 flex-1 truncate text-[10px] leading-tight text-white/75",
+                    },
+                    metadataLabel,
                   )
                 : null,
               stateLabel
@@ -132,19 +146,10 @@ export function createTimelineAudioExtension(
                 : null,
             )
           : null,
-        showMetadata
-          ? createElement(
-              "span",
-              {
-                "data-slot": "timeline-media-audio-metadata",
-                className: "truncate text-[10px] leading-tight text-white/75",
-              },
-              metadataLabel,
-            )
-          : null,
         item.data?.waveform?.length
           ? createTimelineAudioWaveform({
-              color: item.data.color ?? item.color,
+              // The clip's own color would hide the bars on the clip.
+              color: item.data.color === item.color ? undefined : item.data.color,
               item,
               itemWidthPx,
               waveform: item.data.waveform,

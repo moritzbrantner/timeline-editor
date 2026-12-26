@@ -5,7 +5,7 @@ import { TimelineEditorContextMenuTarget } from "./context-menu";
 import { TimelineEditorClip } from "./clip";
 import { TimelineEditorRangeOverlay } from "./overlays";
 import { isTimelineEditorPrimaryPointerButton } from "./pointer";
-import { useTimelineEditor } from "./provider";
+import { useTimelineEditor, useTimelineEditorRefusedDrop } from "./provider";
 import { TimelineEditorTrackGrid } from "./track-grid";
 import type { TimelineEditorTrackLaneProps } from "./types";
 
@@ -14,6 +14,7 @@ export function TimelineEditorTrackLane<
   TItemData = Record<string, unknown>,
 >({ components, entry }: TimelineEditorTrackLaneProps<TTrackData, TItemData>) {
   const editor = useTimelineEditor<TTrackData, TItemData>();
+  const refusedDrop = useTimelineEditorRefusedDrop();
   const Grid = components?.TrackGrid ?? TimelineEditorTrackGrid;
   const Clip = components?.Clip ?? TimelineEditorClip;
   const RangeOverlay = components?.RangeOverlay ?? TimelineEditorRangeOverlay;
@@ -70,6 +71,19 @@ export function TimelineEditorTrackLane<
       ).map((item) => (
         <Clip key={item.id} item={item} locked={entry.locked} track={entry.track as never} />
       ))}
+      {refusedDrop?.trackId === entry.track.id ? (
+        <div
+          data-slot="timeline-editor-refused-drop"
+          className="pointer-events-none absolute inset-0 z-20 border-y border-destructive bg-destructive/10"
+        >
+          <span
+            className="absolute top-1 whitespace-nowrap rounded border border-destructive bg-background px-1.5 py-0.5 text-xs font-medium text-destructive shadow-sm"
+            style={{ left: refusedDrop.leftPx }}
+          >
+            {refusedDrop.message}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 

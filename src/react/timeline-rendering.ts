@@ -87,6 +87,9 @@ export function getVisibleTimelineEditorTicksForRange(
   return ticks;
 }
 
+const timelineEditorTickStepsMs = [500, 1_000, 5_000, 10_000, 30_000];
+const timelineEditorMinTickSpacingPx = 48;
+
 function getVisibleTimelineEditorTickStepMs(
   durationMs: number,
   viewport: TimelineEditorViewport,
@@ -99,17 +102,19 @@ function getVisibleTimelineEditorTickStepMs(
     return Math.max(1, frameDurationMs * framesPerTick);
   }
 
-  const intervalMs = viewport.pixelsPerSecond >= 120 ? 500 : undefined;
+  const durationStepMs =
+    durationMs <= 10_000
+      ? 500
+      : durationMs <= 60_000
+        ? 1_000
+        : durationMs <= 5 * 60_000
+          ? 5_000
+          : 30_000;
+  // A long document zoomed in still needs ticks in view, not one every 30 seconds.
+  const zoomStepMs =
+    timelineEditorTickStepsMs.find(
+      (stepMs) => (stepMs / 1_000) * viewport.pixelsPerSecond >= timelineEditorMinTickSpacingPx,
+    ) ?? durationStepMs;
 
-  return Math.max(
-    1,
-    intervalMs ??
-      (durationMs <= 10_000
-        ? 500
-        : durationMs <= 60_000
-          ? 1_000
-          : durationMs <= 5 * 60_000
-            ? 5_000
-            : 30_000),
-  );
+  return Math.min(durationStepMs, zoomStepMs);
 }

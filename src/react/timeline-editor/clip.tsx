@@ -94,7 +94,9 @@ function TimelineEditorClipComponent<TItemData>({
   const title = getTimelineEditorClipTitle(item, locked, transformPointCount);
   const handleClassName = cn(
     "absolute inset-y-0 z-10 w-4 touch-none bg-white/25 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[selected=true]:opacity-100",
-    locked ? "cursor-default bg-transparent" : "cursor-ew-resize",
+    locked
+      ? "cursor-default bg-transparent"
+      : "cursor-ew-resize pointer-coarse:group-data-[selected=true]:w-6 [[data-tool=blade]_&]:cursor-crosshair [[data-tool=pan]_&]:cursor-[inherit]",
   );
   const clip = (
     <div
@@ -113,8 +115,12 @@ function TimelineEditorClipComponent<TItemData>({
       aria-pressed={selected}
       title={title}
       className={cn(
-        "group absolute flex min-w-8 cursor-grab items-center rounded-md border px-2 text-xs font-medium text-white shadow-sm outline-none data-[selected=true]:ring-2 data-[selected=true]:ring-ring",
-        locked && "cursor-default",
+        "group absolute flex min-w-8 cursor-grab items-center rounded-md border px-2 text-xs font-medium text-white shadow-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground data-[selected=true]:ring-2 data-[selected=true]:ring-ring",
+        // By touch, the first tap selects; only the selected clip takes the drag from scrolling.
+        locked
+          ? "cursor-default"
+          : "data-[selected=true]:touch-none [[data-tool=blade]_&]:cursor-crosshair [[data-tool=trim]_&]:cursor-ew-resize [[data-tool=ripple-trim]_&]:cursor-ew-resize",
+        "[[data-tool=pan]_&]:cursor-[inherit] [[data-tool=pan]_&]:touch-auto",
       )}
       style={{
         ...getTimelineEditorItemStyle(item.startMs, item.durationMs, timelineWidthPx, durationMs),
@@ -127,6 +133,12 @@ function TimelineEditorClipComponent<TItemData>({
         handleContextMenu();
       }}
       onPointerDown={handleMovePointerDown}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !locked && editor) {
+          event.preventDefault();
+          editor.selectItemByKeyboard(item, event.shiftKey || event.ctrlKey || event.metaKey);
+        }
+      }}
     >
       <span
         aria-hidden="true"
