@@ -1,13 +1,20 @@
-import { formatEditorShortcutLabel } from "@moenarch/editor-core/hotkeys";
-
 import { defaultTimelineEditorHotkeys } from "../timeline-editor/constants";
 import type { TimelineEditorHotkeys } from "../timeline-editor/types";
 
-/** `Mod+Z` as the key the visitor presses: `Ctrl+Z`, or `⌘+Z` on Apple devices. */
-export function formatTimelineWorkbenchHotkey(hotkey: string) {
-  const isApple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+/**
+ * A hotkey as an `aria-keyshortcuts` value, which has its own key names and no `Mod`: `Mod+Z` is
+ * `Control+Z Meta+Z`, since both keys match. Undefined without a hotkey.
+ */
+export function toAriaKeyShortcuts(hotkey: string | undefined): string | undefined {
+  if (!hotkey) {
+    return undefined;
+  }
 
-  return formatEditorShortcutLabel(hotkey).replace(/\bMod\b/, isApple ? "⌘" : "Ctrl");
+  const named = hotkey.replace(/\bCtrl\b/i, "Control");
+
+  return /\bMod\b/i.test(named)
+    ? ["Control", "Meta"].map((modifier) => named.replace(/\bMod\b/i, modifier)).join(" ")
+    : named;
 }
 
 export type TimelineWorkbenchHotkeyId = keyof TimelineEditorHotkeys;

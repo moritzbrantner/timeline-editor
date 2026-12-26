@@ -16,6 +16,7 @@
 
 ### Patch Changes
 
+- Hotkeys read as Apple menus write them on Apple devices: `⇧⌘Z` instead of `Shift+⌘+Z`. Undo, Redo and the tools carry `aria-keyshortcuts`, and the hotkey fields describe their keys in words for screen readers.
 - The `trim`, `ripple-trim`, and `pan` tools now work; before, only `select` and `blade` did anything. The blade also cuts within a clip's edge handles, and the cursor follows the tool.
 - A ripple trim (`trim-item` with `mode: "ripple"`) now also pulls later items along when it shortens an item. Before, it moved them only when the item grew.
 - Clips can be selected with Enter (Shift, Ctrl, or Cmd adds), show keyboard focus, and can be moved and trimmed by touch once they are selected. The ruler scrubs by touch.

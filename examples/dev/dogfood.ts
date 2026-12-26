@@ -1,3 +1,4 @@
+import { formatEditorShortcutLabel } from "@moenarch/editor-core/hotkeys";
 import {
   applyProfile,
   isKeyStroke,
@@ -92,14 +93,10 @@ const REGISTRY_VERSION = 1;
 const defaultBindings = timelineRegistry.actions.flatMap((action) => action.defaults ?? []);
 
 function keyLabel({ key, modifiers }: KeyStroke): string {
-  const names = [
-    ["ctrl", "Ctrl"],
-    ["alt", "Alt"],
-    ["shift", "Shift"],
-    ["meta", "Meta"],
-  ] as const;
-  const held = names.filter(([modifier]) => modifiers?.[modifier]).map(([, name]) => name);
-  return [...held, key.value].join(" + ");
+  const held = (["ctrl", "alt", "shift", "meta"] as const).filter(
+    (modifier) => modifiers?.[modifier],
+  );
+  return formatEditorShortcutLabel([...held, key.value].join("+"));
 }
 
 /** The key that runs an action now, with the visitor's own changes applied. */
