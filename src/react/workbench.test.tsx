@@ -1545,6 +1545,20 @@ describe("@moritzbrantner/timeline-editor React workbench", () => {
     expect(document.tracks.map((track) => track.id)).toEqual(["planning", "review"]);
   });
 
+  test.each([
+    { platform: "Linux x86_64", label: "Ctrl+Shift+Z", spoken: "Control Shift Z" },
+    { platform: "MacIntel", label: "⇧⌘Z", spoken: "Shift Command Z" },
+  ])("names hotkeys after the keys of $platform", ({ platform, label, spoken }) => {
+    const platformSpy = vi.spyOn(window.navigator, "platform", "get").mockReturnValue(platform);
+    render(<TimelineWorkbench document={{ durationMs: 8_000, tracks }} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hotkeys" }));
+    const input = screen.getByLabelText<HTMLInputElement>("Redo hotkey");
+    expect(input.value).toBe(label);
+    expect(input.getAttribute("aria-description")).toBe(spoken);
+    platformSpy.mockRestore();
+  });
+
   test("adjusts workbench hotkeys from the toolbar menu", () => {
     const document: TimelineEditorDocument = {
       durationMs: 8_000,

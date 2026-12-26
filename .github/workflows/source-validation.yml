@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: moritzbrantner/editor-core
-          ref: 498ec3099a19444641bd9cfd9aff63a11dada813
+          ref: 09a40e2c1533f6d6daf646fc6e0cf7429db20afd
           path: .source/editor-core
 
       - name: Set up Bun

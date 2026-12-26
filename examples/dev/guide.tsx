@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatEditorShortcutLabel } from "@moenarch/editor-core/hotkeys";
 import type { Profile } from "@moritzbrantner/input-bindings";
 
 import { shortcutLabel, timelineRegistry } from "./dogfood";
@@ -52,7 +53,10 @@ const sections: readonly { title: string; rows: readonly (readonly [string, stri
       ["Move", "Drag the clip, also to another track that takes its kind"],
       ["Trim", "Drag an edge. By touch, tap the clip first"],
       ["Split, duplicate, delete", "Select a clip; the actions appear in the toolbar"],
-      ["Select several", "Ctrl or ⌘ + click, or Shift + click for a row of clips"],
+      [
+        "Select several",
+        `${formatEditorShortcutLabel("Mod")} + click, or Shift + click for a row of clips`,
+      ],
       ["Exact times", "Select a clip and type them in the Inspector"],
       ["All actions", "Right-click, or touch and hold"],
       ["Overlaps", "Allowed. The toolbar counts them; click the count to select the clips"],
@@ -64,7 +68,10 @@ const sections: readonly { title: string; rows: readonly (readonly [string, stri
       ["Playhead", "Drag along the ruler, or click an empty track"],
       ["Time range", "Shift + drag on an empty track, then delete it or change the gap"],
       ["Scroll", "Wheel for time, Shift + wheel for tracks"],
-      ["Zoom", "− and + above the ruler, or Ctrl + wheel. Fit shows every clip"],
+      [
+        "Zoom",
+        `− and + above the ruler, or ${formatEditorShortcutLabel("Ctrl")} + wheel. Fit shows every clip`,
+      ],
       ["Snapping", "A line shows where a clip snaps to. Snap in the toolbar changes it"],
       ["Assets", "Click one to add it at the playhead, or drag it onto a track"],
     ],
@@ -75,7 +82,7 @@ const sections: readonly { title: string; rows: readonly (readonly [string, stri
       ["Tab, then Enter", "Go to a clip and select it; Shift + Enter adds it"],
       ["← →", "Move the selected clip, or the playhead if nothing is selected"],
       ["S, D, Delete", "Split at the playhead, duplicate, delete"],
-      ["Ctrl or ⌘ + Z", "Undo, for every change"],
+      [formatEditorShortcutLabel("Mod+Z"), "Undo, for every change"],
       ["V, B, T, R, H", "Select, blade, trim, ripple trim, pan"],
       ["All keys", "Listed under Hotkeys in the toolbar, where you can change them"],
     ],

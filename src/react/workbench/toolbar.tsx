@@ -3,6 +3,10 @@
 import type { ChangeEvent, KeyboardEvent, ReactNode } from "react";
 
 import {
+  formatEditorShortcutLabel,
+  formatEditorShortcutSpokenLabel,
+} from "@moenarch/editor-core/hotkeys";
+import {
   ActionMenu,
   Badge,
   Button,
@@ -34,9 +38,9 @@ import { formatTimelineEditorTimeMs } from "../../core";
 import type { TimelineEditorHistory } from "../../history";
 import { getHotkeyFromKeyboardEvent } from "../timeline-editor/hotkeys";
 import {
-  formatTimelineWorkbenchHotkey,
   type TimelineWorkbenchHotkeyId,
   timelineWorkbenchHotkeyGroups,
+  toAriaKeyShortcuts,
 } from "./hotkeys";
 
 import type { TimelineEditorHotkeys } from "../timeline-editor";
@@ -163,9 +167,8 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
           label="Undo"
           showLabel
           tooltip
-          shortcut={
-            resolvedHotkeys.undo ? formatTimelineWorkbenchHotkey(resolvedHotkeys.undo) : undefined
-          }
+          shortcut={formatEditorShortcutLabel(resolvedHotkeys.undo ?? "")}
+          aria-keyshortcuts={toAriaKeyShortcuts(resolvedHotkeys.undo)}
           disabled={readOnly || history.undoStack.length === 0}
           onClick={onUndo}
         />
@@ -173,9 +176,8 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
           label="Redo"
           showLabel
           tooltip
-          shortcut={
-            resolvedHotkeys.redo ? formatTimelineWorkbenchHotkey(resolvedHotkeys.redo) : undefined
-          }
+          shortcut={formatEditorShortcutLabel(resolvedHotkeys.redo ?? "")}
+          aria-keyshortcuts={toAriaKeyShortcuts(resolvedHotkeys.redo)}
           disabled={readOnly || history.redoStack.length === 0}
           onClick={onRedo}
         />
@@ -203,7 +205,8 @@ export function TimelineWorkbenchToolbar<TTrackData extends Record<string, unkno
               size="sm"
               className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground pointer-coarse:min-h-10"
               aria-label={label}
-              title={hotkey ? `${hint} (${formatTimelineWorkbenchHotkey(hotkey)})` : hint}
+              aria-keyshortcuts={toAriaKeyShortcuts(hotkey)}
+              title={hotkey ? `${hint} (${formatEditorShortcutLabel(hotkey)})` : hint}
             >
               {label}
             </ToggleGroupItem>
@@ -477,7 +480,8 @@ function TimelineWorkbenchHotkeyMenu({
                             conflictLabels.length > 0 && "border-destructive",
                           )}
                           readOnly
-                          value={hotkey ? formatTimelineWorkbenchHotkey(hotkey) : ""}
+                          value={formatEditorShortcutLabel(hotkey)}
+                          aria-description={formatEditorShortcutSpokenLabel(hotkey) || undefined}
                           onKeyDown={(event) => {
                             handleTimelineWorkbenchHotkeyInputKeyDown(
                               event,

@@ -5,7 +5,7 @@
     "": {
       "name": "@moritzbrantner/timeline-editor",
       "dependencies": {
-        "@moenarch/editor-core": "github:moritzbrantner/editor-core#5bfcb28a8532a4eb4084e9397b4faad9f9db9277",
+        "@moenarch/editor-core": "github:moritzbrantner/editor-core#b7cbd73a00a629aee7ace397f81f95cea7c35347",
         "@moritzbrantner/ui": "github:moritzbrantner/ui#6b0d9688b6289134d80a71fc11efcf20e821da22",
       },
       "devDependencies": {
@@ -375,7 +375,7 @@
 
     "@mdx-js/react": ["@mdx-js/react@3.1.1", "", { "dependencies": { "@types/mdx": "^2.0.0" }, "peerDependencies": { "@types/react": ">=16", "react": ">=16" } }, "sha512-f++rKLQgUVYDAtECQ6fn/is15GkEH9+nZPM3MS0RcxVqoTfawHvDlSCH7JbMhAM6uJ32v3eXLvLmLvjGu7PTQw=="],
 
-    "@moenarch/editor-core": ["@moenarch/editor-core@github:moritzbrantner/editor-core#5bfcb28", { "peerDependencies": { "react": "^19.0.0" }, "optionalPeers": ["react"] }, "moritzbrantner-editor-core-5bfcb28", "sha512-nhdiyFT0NxpY7KhqwU7BEqNyb0uTj2WMOXCPMP0mHvLQP05TiJbDX9Xc9Z3ELanyDvJXw1MJVRhQoX7zM/6rDA=="],
+    "@moenarch/editor-core": ["@moenarch/editor-core@github:moritzbrantner/editor-core#b7cbd73", { "peerDependencies": { "react": "^19.0.0" }, "optionalPeers": ["react"] }, "moritzbrantner-editor-core-b7cbd73", "sha512-SMk7x00pnG94HEdnrTbPqWLg3qQajRnOFNRk5xRtjD3RcN32HxcmSH4OYt4ku6tgA7MPyj0PV2+xGJMkKiZVpA=="],
 
     "@moritzbrantner/input-bindings": ["@moritzbrantner/input-bindings@github:moritzbrantner/input-bindings#68f5a33", {}, "moritzbrantner-input-bindings-68f5a33", "sha512-OZ73ASR9XcLuUyRPz/3N381OEHVHLgP9sh/0FhZvYKoBbANaYtcQONFpPC6HxV6kCiCqka009oxxzF5367RXpA=="],
 
