@@ -4,7 +4,7 @@ import "../timeline-sources.css";
 import "@moritzbrantner/input-bindings-react/workbench.css";
 import "./styles.css";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createSettingsSession,
@@ -22,12 +22,16 @@ import {
   createTimelineVideoExtension,
   formatTimelineEditorTimeMs,
   type TimelineEditorDocument,
+  type TimelineEditorHotkeys,
   type TimelineEditorItem,
   type TimelineEditorSelection,
+  type TimelineEditorViewport,
   type TimelineWorkbenchAsset,
 } from "@moritzbrantner/timeline-editor";
 import { denseDocument, storyAnimationDocument } from "../scenarios";
+import { CrashScreen } from "./crash-screen";
 import {
+  HOTKEYS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
   loadBindingsProfile,
   saveBindingsProfile,
@@ -35,6 +39,8 @@ import {
   timelineRegistry,
   timelineSettings,
 } from "./dogfood";
+import { EditorHint, Guide } from "./guide";
+import { SiteLinks } from "./site-links";
 
 const previewAudioUrl = `${import.meta.env.BASE_URL}timeline-preview-fixture.wav`;
 const previewVideoUrl = `${import.meta.env.BASE_URL}timeline-preview-fixture.webm`;
@@ -47,7 +53,7 @@ const initialDocument: TimelineEditorDocument = {
     { id: "review", timeMs: 8_000, label: "Review", color: "#16a34a" },
     { id: "ship", timeMs: 15_000, label: "Ship", color: "#f59e0b" },
   ],
-  groups: [{ id: "program", label: "Program", trackIds: ["video", "audio", "notes"] }],
+  groups: [{ id: "program", label: "Program", trackIds: ["video", "audio", "music", "notes"] }],
   tracks: [
     {
       id: "video",
@@ -80,13 +86,13 @@ const initialDocument: TimelineEditorDocument = {
           kind: "video",
           startMs: 5_000,
           durationMs: 5_500,
-          color: "#0891b2",
+          color: "#0e7490",
         },
       ],
     },
     {
       id: "audio",
-      label: "Audio",
+      label: "Voice",
       acceptsItemKinds: ["audio"],
       items: [
         {
@@ -96,7 +102,7 @@ const initialDocument: TimelineEditorDocument = {
           kind: "audio",
           startMs: 800,
           durationMs: 9_000,
-          color: "#16a34a",
+          color: "#15803d",
           data: {
             mediaType: "audio",
             source: {
@@ -111,14 +117,21 @@ const initialDocument: TimelineEditorDocument = {
             waveform: [0.12, 0.34, 0.68, 0.92, 0.56, 0.77, 0.42, 0.25],
           },
         },
+      ],
+    },
+    {
+      id: "music",
+      label: "Music",
+      acceptsItemKinds: ["audio"],
+      items: [
         {
           id: "music-bed",
-          trackId: "audio",
+          trackId: "music",
           label: "Music bed",
           kind: "audio",
           startMs: 0,
           durationMs: 16_000,
-          color: "#65a30d",
+          color: "#4d7c0f",
           data: {
             mediaType: "audio",
             volume: 0.35,
@@ -156,7 +169,7 @@ const initialDocument: TimelineEditorDocument = {
           kind: "note",
           startMs: 8_000,
           durationMs: 2_000,
-          color: "#f59e0b",
+          color: "#b45309",
         },
       ],
     },
@@ -197,7 +210,7 @@ const assets = [
     kind: "audio",
     mediaType: "audio",
     durationMs: 1_200,
-    color: "#16a34a",
+    color: "#15803d",
     description: "Audio cue",
     data: {
       mediaType: "audio",
@@ -217,29 +230,29 @@ const assets = [
     label: "Annotation",
     kind: "note",
     durationMs: 2_400,
-    color: "#f59e0b",
-    description: "Review marker",
+    color: "#b45309",
+    description: "Review note",
   },
 ] satisfies TimelineWorkbenchAsset[];
 
 type ScenarioId = "media" | "story" | "dense";
-type Panel = "settings" | "controls" | null;
+type Panel = "guide" | "settings" | "controls" | null;
 
 const scenarios: readonly { id: ScenarioId; label: string; description: string }[] = [
   {
     id: "media",
     label: "Media editing",
-    description: "Video, audio, markers, transforms and asset placement",
+    description: "A short film: video, voice and music clips, notes, and assets to add",
   },
   {
     id: "story",
     label: "Story & animation",
-    description: "Scenes, narration, character poses and timed effects",
+    description: "An animated scene: narration, poses with keyframes and effects",
   },
   {
     id: "dense",
     label: "Dense timeline",
-    description: "80 tracks and 3,200 clips for scrolling and virtualization",
+    description: "A stress test: 80 tracks and 3,200 clips to scroll and zoom",
   },
 ];
 
@@ -262,6 +275,32 @@ function persistedProfile(): Profile {
   }
 }
 
+type Hotkeys = Partial<TimelineEditorHotkeys>;
+
+function storedHotkeys(): Hotkeys {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(HOTKEYS_STORAGE_KEY) ?? "{}");
+    if (!stored || typeof stored !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(stored).filter(([, hotkey]) => typeof hotkey === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+const minPixelsPerSecond = 4;
+const phoneWidthPx = 768;
+
+/** Track names take a fixed width, so a phone starts further out to show a few clips. */
+function startViewport(pixelsPerSecond: number): TimelineEditorViewport {
+  return {
+    pixelsPerSecond:
+      window.innerWidth < phoneWidthPx ? Math.min(40, pixelsPerSecond) : pixelsPerSecond,
+    scrollLeftMs: 0,
+  };
+}
+
 function App() {
   const [scenarioId, setScenarioId] = useState<ScenarioId>(initialScenario);
   const [document, setDocument] = useState(() => scenarioDocument(initialScenario()));
@@ -272,7 +311,12 @@ function App() {
     Object.fromEntries(timelineSettings.map((setting) => [setting.id, setting.default])),
   );
   const [profile, setProfile] = useState<Profile>(persistedProfile);
-  const [status, setStatus] = useState("Try dragging a clip or select a different example.");
+  const [hotkeys, setHotkeys] = useState(storedHotkeys);
+  const [viewport, setViewport] = useState(() => startViewport(84));
+  // A new number starts the editor afresh, so Undo never reaches into another example.
+  const [editorRun, setEditorRun] = useState(0);
+  const [status, setStatus] = useState("");
+  const panelButtonRef = useRef<HTMLButtonElement | null>(null);
   const actionsRef = useRef<Readonly<Record<string, () => void>>>({});
 
   useEffect(() => {
@@ -308,7 +352,7 @@ function App() {
       settingsSession.set(id, value);
       setSettingsValues(settingsSession.effectiveValues());
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, settingsSession.exportScope("user"));
-      setStatus(`${id.replace("timeline.", "")} updated through shared settings.`);
+      setStatus("Setting saved in this browser.");
     } catch (error) {
       setStatus(`Could not save setting: ${String(error)}`);
     }
@@ -321,15 +365,67 @@ function App() {
   const snapMs = snapValue?.type === "integer" ? snapValue.value : 100;
   const pixelsPerSecond = scaleValue?.type === "integer" ? scaleValue.value : 84;
 
-  const changeScenario = (next: ScenarioId) => {
+  useEffect(() => setViewport(startViewport(pixelsPerSecond)), [pixelsPerSecond]);
+
+  const showScenario = (next: ScenarioId) => {
     setScenarioId(next);
     setDocument(scenarioDocument(next));
     setSelection({ itemIds: [] });
-    const url = new URL(window.location.href);
-    url.searchParams.set("scenario", next);
-    window.history.replaceState(null, "", url);
+    setViewport(startViewport(pixelsPerSecond));
+    setEditorRun((run) => run + 1);
     setStatus(`Loaded ${scenarios.find((scenario) => scenario.id === next)?.label}.`);
   };
+  const showScenarioRef = useRef(showScenario);
+  showScenarioRef.current = showScenario;
+
+  const changeScenario = (next: ScenarioId) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("scenario", next);
+    window.history.pushState(null, "", url);
+    showScenario(next);
+  };
+
+  useEffect(() => {
+    const showAddress = () => showScenarioRef.current(initialScenario());
+    window.addEventListener("popstate", showAddress);
+    return () => window.removeEventListener("popstate", showAddress);
+  }, []);
+
+  useEffect(() => {
+    const label = scenarios.find((scenario) => scenario.id === scenarioId)?.label;
+    window.document.title =
+      scenarioId === "media" ? "Timeline Editor Examples" : `${label} – Timeline Editor Examples`;
+  }, [scenarioId]);
+
+  const changeHotkeys = (changed: Hotkeys) => {
+    const next = Object.keys(changed).length === 0 ? {} : { ...hotkeys, ...changed };
+    setHotkeys(next);
+    try {
+      window.localStorage.setItem(HOTKEYS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      setStatus("Hotkeys changed for this visit; the browser did not save them.");
+    }
+  };
+
+  const togglePanel = (next: Panel, button: HTMLButtonElement) => {
+    panelButtonRef.current = button;
+    setPanel(panel === next ? null : next);
+  };
+  const closePanel = useCallback(() => {
+    setPanel(null);
+    panelButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (panel === null) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const inPanel = event.target instanceof Element && event.target.closest(".dev-panel");
+      const onButton = event.target === panelButtonRef.current;
+      if (event.key === "Escape" && !event.defaultPrevented && (inPanel || onButton)) closePanel();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [panel, closePanel]);
 
   const updateDocument = (nextDocument: TimelineEditorDocument) => {
     setDocument(nextDocument);
@@ -342,16 +438,18 @@ function App() {
   const resetDocument = () => {
     setDocument(scenarioDocument(scenarioId));
     setSelection({ itemIds: [] });
-    setStatus("Example document reset; settings and bindings preserved.");
+    setViewport(startViewport(pixelsPerSecond));
+    setEditorRun((run) => run + 1);
+    setStatus("Example reset. Your settings and shortcuts are kept.");
   };
 
   const changeProfile = (nextProfile: Profile) => {
     setProfile(nextProfile);
     try {
       saveBindingsProfile(window.localStorage, nextProfile);
-      setStatus("Bindings saved through the shared input-bindings format.");
+      setStatus("Page shortcuts saved in this browser.");
     } catch {
-      setStatus("Bindings active for this session but could not be saved locally.");
+      setStatus("Page shortcuts changed for this visit; the browser did not save them.");
     }
   };
 
@@ -389,34 +487,14 @@ function App() {
       <section className="dev-stage" aria-label="Timeline editor example">
         <header className="dev-header">
           <div>
-            <p className="dev-kicker">@moritzbrantner/timeline-editor</p>
-            <h1>Timeline Editor Playground</h1>
+            <h1>Timeline Editor</h1>
+            <p>A video editor's timeline as a React component: drag, trim, split and snap clips.</p>
           </div>
-          <div className="dev-header-actions">
-            <button
-              type="button"
-              className="dev-button"
-              aria-expanded={panel === "settings"}
-              onClick={() => setPanel(panel === "settings" ? null : "settings")}
-            >
-              Settings
-            </button>
-            <button
-              type="button"
-              className="dev-button"
-              aria-expanded={panel === "controls"}
-              onClick={() => setPanel(panel === "controls" ? null : "controls")}
-            >
-              Input bindings
-            </button>
-            <button type="button" className="dev-button" onClick={resetDocument}>
-              Reset
-            </button>
-          </div>
+          <SiteLinks />
         </header>
 
         <div className="dev-scenario-bar">
-          <label htmlFor="scenario-picker">Try an example</label>
+          <label htmlFor="scenario-picker">Example</label>
           <select
             id="scenario-picker"
             value={scenarioId}
@@ -428,19 +506,51 @@ function App() {
               </option>
             ))}
           </select>
-          <span>{scenarios.find((scenario) => scenario.id === scenarioId)?.description}</span>
-          <a href="./storybook/">Component stories</a>
+          <span className="dev-scenario-description">
+            {scenarios.find((scenario) => scenario.id === scenarioId)?.description}
+          </span>
+          <p className="dev-status" role="status">
+            {status}
+          </p>
+          <div className="dev-header-actions">
+            <button
+              type="button"
+              className="dev-button"
+              aria-expanded={panel === "guide" || panel === "controls"}
+              onClick={(event) =>
+                togglePanel(panel === "controls" ? "controls" : "guide", event.currentTarget)
+              }
+            >
+              Guide
+            </button>
+            <button
+              type="button"
+              className="dev-button"
+              aria-expanded={panel === "settings"}
+              onClick={(event) => togglePanel("settings", event.currentTarget)}
+            >
+              Settings
+            </button>
+            <button type="button" className="dev-button" onClick={resetDocument}>
+              Reset example
+            </button>
+          </div>
         </div>
+
+        {panel === "guide" && (
+          <Guide
+            profile={profile}
+            onChangeShortcuts={() => setPanel("controls")}
+            onClose={closePanel}
+          />
+        )}
 
         {panel === "settings" && (
           <section className="dev-panel dev-settings" aria-label="Timeline preferences">
             <div className="dev-panel-header">
               <div>
-                <h2>Editor settings</h2>
-                <p>
-                  Shared settings session; changes immediately affect the actual editor and survive
-                  refresh.
-                </p>
+                <h2>Settings</h2>
+                <p>They apply at once and are kept in this browser.</p>
               </div>
               <button
                 className="dev-button"
@@ -456,11 +566,11 @@ function App() {
                   setStatus("Settings restored to defaults.");
                 }}
               >
-                Reset preferences
+                Reset settings
               </button>
             </div>
             <label className="dev-setting">
-              <span>Read-only</span>
+              <span>Read-only: look at the timeline without changing it</span>
               <input
                 type="checkbox"
                 checked={readOnly}
@@ -473,55 +583,46 @@ function App() {
                 }
               />
             </label>
-            <label className="dev-setting">
-              <span>
-                Snap interval <strong>{snapMs} ms</strong>
-              </span>
-              <input
-                type="range"
-                min="0"
-                max="1000"
-                step="10"
-                value={snapMs}
-                disabled={!settingsSession}
-                onChange={(event) =>
-                  changeSetting("timeline.snapMs", {
-                    type: "integer",
-                    value: Number(event.currentTarget.value),
-                  })
-                }
-              />
-            </label>
-            <label className="dev-setting">
-              <span>
-                Timeline scale <strong>{pixelsPerSecond} px/s</strong>
-              </span>
-              <input
-                type="range"
-                min="30"
-                max="240"
-                step="1"
-                value={pixelsPerSecond}
-                disabled={!settingsSession}
-                onChange={(event) =>
-                  changeSetting("timeline.pixelsPerSecond", {
-                    type: "integer",
-                    value: Number(event.currentTarget.value),
-                  })
-                }
-              />
-            </label>
+            <NumberSetting
+              label="Snap clips to steps of"
+              unit="ms (0 turns it off)"
+              min={0}
+              max={1000}
+              step={10}
+              value={snapMs}
+              disabled={!settingsSession}
+              onChange={(value) => changeSetting("timeline.snapMs", { type: "integer", value })}
+            />
+            <NumberSetting
+              label="Zoom an example starts with"
+              unit="pixels per second"
+              min={30}
+              max={240}
+              step={1}
+              value={pixelsPerSecond}
+              disabled={!settingsSession}
+              onChange={(value) =>
+                changeSetting("timeline.pixelsPerSecond", { type: "integer", value })
+              }
+            />
           </section>
         )}
 
         {panel === "controls" && (
-          <section className="dev-panel dev-controls" aria-label="Input binding editor">
+          <section className="dev-panel dev-controls" aria-label="Page shortcuts">
+            <button
+              type="button"
+              className="dev-button dev-controls-back"
+              onClick={() => setPanel("guide")}
+            >
+              Back to the guide
+            </button>
             <InputBindingsWorkbench
               registry={timelineRegistry}
               profile={profile}
               onProfileChange={changeProfile}
-              title="Timeline input bindings"
-              description="Rebind the playground commands and inspect conflicts. Changes take effect when you close this panel."
+              title="Page shortcuts"
+              description="Keys for this page: switch and reset examples, turn read-only on and off. They work again once this panel is closed. The editor's own keys are under Hotkeys in its toolbar."
               contextScenarios={[
                 {
                   id: "timeline",
@@ -535,21 +636,34 @@ function App() {
           </section>
         )}
 
-        <p className="dev-status" role="status">
-          {status}{" "}
-          <span>
-            Default shell shortcuts: F8 next example · F9 read-only · F10 reset.{" "}
-            <a href="https://moritzbrantner.github.io/workflow-editor/">Try Workflow Editor</a>.
-          </span>
-        </p>
+        {readOnly ? (
+          <div className="dev-notice">
+            <p>
+              Read-only is on: you can scroll, zoom and move the playhead, but not play or change
+              clips.
+            </p>
+            <button
+              type="button"
+              className="dev-button"
+              onClick={() => changeSetting("timeline.readOnly", { type: "bool", value: false })}
+            >
+              Allow editing
+            </button>
+          </div>
+        ) : (
+          <EditorHint />
+        )}
 
         <div className="dev-workbench-frame">
           <TimelineWorkbench
+            key={editorRun}
             className="dev-workbench"
             document={document}
             selection={selection}
             readOnly={readOnly}
-            pixelsPerSecond={pixelsPerSecond}
+            viewport={viewport}
+            minPixelsPerSecond={minPixelsPerSecond}
+            hotkeys={hotkeys}
             snapMs={snapMs}
             assets={scenarioId === "media" ? assets : []}
             extensions={[createTimelineAudioExtension(), createTimelineVideoExtension()]}
@@ -561,13 +675,15 @@ function App() {
             }}
             onDocumentChange={updateDocument}
             onSelectionChange={updateSelection}
+            onViewportChange={setViewport}
+            onHotkeysChange={changeHotkeys}
             renderAsset={(asset) => (
               <div className="dev-asset">
                 <span className="dev-swatch" style={{ background: asset.color }} />
                 <span>
                   <strong>{asset.label}</strong>
                   <small>
-                    {asset.description} - {formatTimelineEditorTimeMs(asset.durationMs)}
+                    {asset.description} · {formatTimelineEditorTimeMs(asset.durationMs)}
                   </small>
                 </span>
               </div>
@@ -590,6 +706,58 @@ function App() {
   );
 }
 
+function NumberSetting({
+  label,
+  unit,
+  value,
+  onChange,
+  ...input
+}: {
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  disabled: boolean;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    const next = Number(draft);
+    if (draft?.trim() && Number.isFinite(next)) {
+      onChange(Math.round(Math.min(input.max, Math.max(input.min, next))));
+    }
+    setDraft(null);
+  };
+
+  return (
+    <div className="dev-setting">
+      <span>{label}</span>
+      <span className="dev-setting-inputs">
+        <input
+          {...input}
+          type="range"
+          aria-label={`${label}, slider`}
+          value={value}
+          onChange={(event) => onChange(Number(event.currentTarget.value))}
+        />
+        <input
+          {...input}
+          type="number"
+          step={1}
+          aria-label={`${label}, ${unit}`}
+          value={draft ?? value}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onBlur={commit}
+          onKeyDown={(event) => event.key === "Enter" && commit()}
+        />
+        <small>{unit}</small>
+      </span>
+    </div>
+  );
+}
+
 function TimelineItemPreview({ item }: { item: TimelineEditorItem }) {
   return (
     <div className="dev-timeline-item">
@@ -605,4 +773,8 @@ if (!root) {
   throw new Error("Missing root element");
 }
 
-createRoot(root).render(<App />);
+createRoot(root).render(
+  <CrashScreen>
+    <App />
+  </CrashScreen>,
+);

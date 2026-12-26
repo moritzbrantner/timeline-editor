@@ -1,10 +1,13 @@
 import {
+  applyProfile,
+  isKeyStroke,
   portableConfigurationFromProfile,
   profileFromPortableConfiguration,
   resolvePortableConfiguration,
   serializePortableConfiguration,
   type ActionRegistry,
   type Binding,
+  type KeyStroke,
   type PortableConfigurationV1,
   type Profile,
 } from "@moritzbrantner/input-bindings";
@@ -30,8 +33,8 @@ export const timelineRegistry: ActionRegistry = {
     {
       id: timelineActions.nextScenario,
       title: "Next example",
-      description: "Switch to the next editing workload.",
-      categoryPath: ["Timeline playground"],
+      description: "Open the next example.",
+      categoryPath: ["This page"],
       repeatPolicy: "never",
       allowedDevices: ["keyboard"],
       defaults: [shortcut(timelineActions.nextScenario, "F8")],
@@ -39,8 +42,8 @@ export const timelineRegistry: ActionRegistry = {
     {
       id: timelineActions.toggleReadOnly,
       title: "Toggle read-only",
-      description: "Change the shared settings value that controls editor interaction.",
-      categoryPath: ["Timeline playground"],
+      description: "Turn read-only on or off.",
+      categoryPath: ["This page"],
       repeatPolicy: "never",
       allowedDevices: ["keyboard"],
       defaults: [shortcut(timelineActions.toggleReadOnly, "F9")],
@@ -48,8 +51,8 @@ export const timelineRegistry: ActionRegistry = {
     {
       id: timelineActions.resetDocument,
       title: "Reset example",
-      description: "Restore the current document without resetting preferences.",
-      categoryPath: ["Timeline playground"],
+      description: "Start the current example again. Settings are kept.",
+      categoryPath: ["This page"],
       repeatPolicy: "never",
       allowedDevices: ["keyboard"],
       defaults: [shortcut(timelineActions.resetDocument, "F10")],
@@ -82,10 +85,33 @@ export const timelineSettings: readonly SettingDefinition[] = [
 ];
 
 export const SETTINGS_STORAGE_KEY = "timeline-editor.pages.settings.v1";
+export const HOTKEYS_STORAGE_KEY = "timeline-editor.pages.hotkeys.v1";
 export const BINDINGS_STORAGE_KEY = "timeline-editor.pages.bindings.v1";
 const PROFILE_ID = "timeline-playground-user";
 const REGISTRY_VERSION = 1;
 const defaultBindings = timelineRegistry.actions.flatMap((action) => action.defaults ?? []);
+
+function keyLabel({ key, modifiers }: KeyStroke): string {
+  const names = [
+    ["ctrl", "Ctrl"],
+    ["alt", "Alt"],
+    ["shift", "Shift"],
+    ["meta", "Meta"],
+  ] as const;
+  const held = names.filter(([modifier]) => modifiers?.[modifier]).map(([, name]) => name);
+  return [...held, key.value].join(" + ");
+}
+
+/** The key that runs an action now, with the visitor's own changes applied. */
+export function shortcutLabel(action: string, profile: Profile): string {
+  const { bindings } = applyProfile(defaultBindings, profile);
+  const labels = bindings
+    .filter((binding) => binding.action === action)
+    .map((binding) =>
+      binding.sequence.map((stroke) => (isKeyStroke(stroke) ? keyLabel(stroke) : "…")).join(", "),
+    );
+  return labels.join(" or ") || "No key";
+}
 
 const emptyProfile = (): Profile => ({ id: PROFILE_ID, patches: [] });
 
