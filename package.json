@@ -99,8 +99,8 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@moenarch/editor-core": "github:moritzbrantner/editor-core#b7cbd73a00a629aee7ace397f81f95cea7c35347",
-    "@moritzbrantner/ui": "github:moritzbrantner/ui#6b0d9688b6289134d80a71fc11efcf20e821da22"
+    "@moenarch/editor-core": "github:moritzbrantner/editor-core#078a7f53f0d2ce1c7ef97236d2186b054e4f2cd5",
+    "@moritzbrantner/ui": "github:moritzbrantner/ui#ad1f861d04fb05e9a00b5268e4cf2addcfe2e56e"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
